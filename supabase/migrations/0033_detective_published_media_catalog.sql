@@ -2,19 +2,25 @@
 -- Covers are derived from each case's own published first scene when missing.
 
 update public.detective_cases c
-set cover_image_path = s.image_path,
+set cover_image_path = (
+      select sc.image_path
+      from public.detective_case_versions v
+      join public.detective_scenes sc on sc.version_id = v.id
+      where v.case_id = c.id
+        and v.status = 'PUBLISHED'
+      order by v.version_number desc, sc.position asc
+      limit 1
+    ),
     updated_at = now()
-from lateral (
-  select sc.image_path
-  from public.detective_case_versions v
-  join public.detective_scenes sc on sc.version_id = v.id
-  where v.case_id = c.id
-    and v.status = 'PUBLISHED'
-  order by v.version_number desc, sc.position asc
-  limit 1
-) s
 where c.status = 'PUBLISHED'
-  and nullif(trim(c.cover_image_path), '') is null;
+  and nullif(trim(c.cover_image_path), '') is null
+  and exists (
+      select 1
+      from public.detective_case_versions v
+      join public.detective_scenes sc on sc.version_id = v.id
+      where v.case_id = c.id
+        and v.status = 'PUBLISHED'
+    );
 
 create or replace function public.get_detective_case_catalog() returns jsonb
 language sql stable security definer set search_path = public as $$

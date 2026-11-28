@@ -11,7 +11,7 @@ insert into user_roles(user_id, role) values ('00000000-0000-0000-0000-000000000
 SQL
 for s in blue_ring_heist clock_that_stopped missing_180 blue_moonflower_seed room_307; do psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/../seed/detective_$s.sql"; done
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/fixtures/hybrid_mini.sql"
-for f in detective_case_packs detective_hybrid detective_room_307; do
+for f in detective_case_packs detective_hybrid detective_room_307 detective_concurrency; do
   echo "##### $f"
   psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/$f.sql" 2>&1 | sed 's/^psql:[^ ]* //'
 done

@@ -34,11 +34,24 @@ function QuestionCard({ q, found, ar, busy, onSubmit, shuffleSeed }: { shuffleSe
   const [text, setText] = useState('')
   const [rel, setRel] = useState<{ from: string; to: string; relation: Relation | '' }>({ from: '', to: '', relation: '' })
   const [confirm, setConfirm] = useState(false)
+  const [multi, setMulti] = useState<string[]>([])
+  const [order, setOrder] = useState<string[]>([])
+  const [cmp, setCmp] = useState<{ a: string; b: string }>({ a: '', b: '' })
+  const [conf, setConf] = useState<string | null>(null)
+  const evidenceType = q.question_type === 'EVIDENCE_IDENTIFICATION' && q.options.length === 0
+  const listType = q.question_type === 'MULTIPLE_SELECT' || evidenceType
+  const customType = listType || q.question_type === 'EVENT_ORDERING' || q.question_type === 'CONFIDENCE' || q.question_type === 'EVIDENCE_COMPARISON'
+  const pool = evidenceType ? found.map((e) => ({ id: e.id, text: e.public_title, text_ar: e.public_title_ar })) : q.options
+  const moveOrder = (i: number, d: number) => setOrder((cur) => { const next = [...cur]; const j = i + d; if (j < 0 || j >= next.length) return cur; ;[next[i], next[j]] = [next[j], next[i]]; return next })
   const a = q.answered
   const isFinal = q.question_type === 'FINAL_CONCLUSION'
   const optLabel = (o: { text: string; text_ar?: string }) => (ar ? o.text_ar || o.text : o.text)
   const answer: Record<string, unknown> | null = q.question_type === 'EVIDENCE_RELATIONSHIP' ? (rel.from && rel.to && rel.relation && rel.from !== rel.to ? rel : null)
     : q.question_type === 'TRUE_FALSE' ? (opt ? { value: opt } : null)
+    : q.question_type === 'CONFIDENCE' ? (conf ? { value: conf } : null)
+    : listType ? (multi.length > 0 ? (evidenceType ? { evidence_ids: multi } : { option_ids: multi }) : null)
+    : q.question_type === 'EVENT_ORDERING' ? (order.length > 0 ? { order } : null)
+    : q.question_type === 'EVIDENCE_COMPARISON' ? (cmp.a && cmp.b && cmp.a !== cmp.b ? { a: cmp.a, b: cmp.b } : null)
     : q.options.length > 0 ? (opt ? { option_id: opt } : null) : (text.trim() ? { text: text.trim() } : null)
   return (
     <article className={`space-y-3 rounded-xl border p-4 ${isFinal ? 'border-[#f5a623]/60 bg-[#2a1f0c]/60' : 'border-[#2a3a52] bg-[#0f1a2b]'}`}>
@@ -57,11 +70,49 @@ function QuestionCard({ q, found, ar, busy, onSubmit, shuffleSeed }: { shuffleSe
         <>
           {q.question_type === 'TRUE_FALSE' && <div className="grid grid-cols-2 gap-2">{[['true', ar ? 'صح' : 'True'], ['false', ar ? 'خطأ' : 'False']].map(([v, l]) => (
             <button key={v} type="button" className="det-btn-ghost" aria-pressed={opt === v} style={opt === v ? { borderColor: '#2dd4bf', background: 'rgba(45,212,191,.15)' } : undefined} onClick={() => setOpt(v)}>{l}</button>))}</div>}
-          {q.question_type !== 'TRUE_FALSE' && q.question_type !== 'EVIDENCE_RELATIONSHIP' && q.options.length > 0 && (
+          {listType && (pool.length === 0 ? <p className="text-sm text-[#9fb0c4]">{ar ? 'محتاج تكتشف أدلة أكتر عشان تجاوب.' : 'Discover more evidence to answer.'}</p> : (
+            <div role="group" className="grid gap-2">{seededShuffle(pool, `${shuffleSeed}:${q.id}`).map((o) => (
+              <label key={o.id} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${multi.includes(o.id) ? 'border-[#2dd4bf] bg-[#2dd4bf]/15' : 'border-[#2f4462] bg-[#14233a]'}`}>
+                <input type="checkbox" className="accent-[#2dd4bf]" checked={multi.includes(o.id)} onChange={(e) => setMulti((cur) => (e.target.checked ? [...cur, o.id] : cur.filter((x) => x !== o.id)))} />
+                <span>{optLabel(o)}</span>
+              </label>))}</div>))}
+          {q.question_type === 'EVENT_ORDERING' && (
+            <div className="grid gap-2">
+              <p className="text-xs text-[#9fb0c4]">{ar ? 'رتّب من الأول للآخر' : 'Order from first to last'}</p>
+              {order.map((id, i) => {
+                const o = q.options.find((x) => x.id === id)
+                return (
+                  <div key={id} className="flex items-center gap-2 rounded-lg border border-[#2f4462] bg-[#14233a] px-3 py-2 text-sm">
+                    <span className="font-mono text-xs text-[#9fb0c4]">{i + 1}</span>
+                    <span className="flex-1">{o ? optLabel(o) : id}</span>
+                    <button type="button" className="det-btn-ghost min-h-0 px-2 py-1" disabled={i === 0} onClick={() => moveOrder(i, -1)} aria-label={ar ? 'لأعلى' : 'Move up'}>↑</button>
+                    <button type="button" className="det-btn-ghost min-h-0 px-2 py-1" disabled={i === order.length - 1} onClick={() => moveOrder(i, 1)} aria-label={ar ? 'لأسفل' : 'Move down'}>↓</button>
+                    <button type="button" className="det-btn-ghost min-h-0 px-2 py-1" onClick={() => setOrder((cur) => cur.filter((x) => x !== id))} aria-label={ar ? 'إزالة' : 'Remove'}>✕</button>
+                  </div>)
+              })}
+              {q.options.some((o) => !order.includes(o.id)) && (
+                <div className="flex flex-wrap gap-2">{q.options.filter((o) => !order.includes(o.id)).map((o) => (
+                  <button key={o.id} type="button" className="det-btn-ghost min-h-0 py-1.5 text-xs" onClick={() => setOrder((cur) => [...cur, o.id])}>+ {optLabel(o)}</button>))}</div>
+              )}
+            </div>)}
+          {q.question_type === 'EVIDENCE_COMPARISON' && (found.length < 2 ? <p className="text-sm text-[#9fb0c4]">{ar ? 'محتاج دليلين على الأقل.' : 'Discover at least two clues.'}</p> : (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(['a', 'b'] as const).map((k) => (
+                <select key={k} className="rounded-lg border border-[#2f4462] bg-[#0d1626] px-2 py-2.5 text-sm" value={cmp[k]} onChange={(e) => setCmp({ ...cmp, [k]: e.target.value })} aria-label={k === 'a' ? (ar ? 'الدليل الأول' : 'First clue') : (ar ? 'الدليل التاني' : 'Second clue')}>
+                  <option value="">{k === 'a' ? (ar ? 'الدليل الأول' : 'First clue') : (ar ? 'الدليل التاني' : 'Second clue')}</option>
+                  {found.map((e) => <option key={e.id} value={e.id}>{ar ? e.public_title_ar : e.public_title}</option>)}
+                </select>))}
+            </div>))}
+          {q.question_type === 'CONFIDENCE' && (
+            <div className="grid grid-cols-2 gap-2">
+              {([['FACT', 'حقيقة', 'Fact'], ['INFERENCE', 'استنتاج', 'Inference'], ['PROBABILITY', 'احتمال', 'Probability'], ['ASSUMPTION', 'افتراض', 'Assumption']] as const).map(([v, a1, e1]) => (
+                <button key={v} type="button" className="det-btn-ghost" aria-pressed={conf === v} style={conf === v ? { borderColor: '#2dd4bf', background: 'rgba(45,212,191,.15)' } : undefined} onClick={() => setConf(v)}>{ar ? a1 : e1}</button>))}
+            </div>)}
+          {!customType && q.question_type !== 'TRUE_FALSE' && q.question_type !== 'EVIDENCE_RELATIONSHIP' && q.options.length > 0 && (
             <div role="radiogroup" className="grid gap-2">{seededShuffle(q.options, `${shuffleSeed}:${q.id}`).map((o) => (
               <button key={o.id} type="button" role="radio" aria-checked={opt === o.id} onClick={() => setOpt(o.id)}
                 className={`rounded-lg border px-3 py-2.5 text-start text-sm transition ${opt === o.id ? 'border-[#2dd4bf] bg-[#2dd4bf]/15' : 'border-[#2f4462] bg-[#14233a] hover:bg-[#1b2e4b]'}`}>{optLabel(o)}</button>))}</div>)}
-          {q.question_type !== 'TRUE_FALSE' && q.question_type !== 'EVIDENCE_RELATIONSHIP' && q.options.length === 0 && (
+          {!customType && q.question_type !== 'TRUE_FALSE' && q.question_type !== 'EVIDENCE_RELATIONSHIP' && q.question_type !== 'EVIDENCE_IDENTIFICATION' && q.options.length === 0 && (
             <input className="w-full rounded-lg border border-[#2f4462] bg-[#0d1626] px-3 py-2.5" maxLength={200} value={text} onChange={(e) => setText(e.target.value)} placeholder={ar ? 'اكتب إجابتك…' : 'Type your answer…'} aria-label={ar ? 'إجابتك' : 'Your answer'} />)}
           {q.question_type === 'EVIDENCE_RELATIONSHIP' && (found.length < 2 ? <p className="text-sm text-[#9fb0c4]">{ar ? 'محتاج تكتشف أدلة أكتر عشان تجاوب.' : 'Discover more evidence to answer.'}</p> : (
             <div className="grid gap-2 sm:grid-cols-3">
