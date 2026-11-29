@@ -50,7 +50,8 @@ import {
   CASE_ASSET_KINDS, CASE_ASSET_MAX_BYTES, CaseAssetError, assetErrorText, assetObjectPath, caseAssetPath,
   countAssetReferences, deleteCaseAssetObject, isCaseAssetObjectPath, persistReference, queueCleanup,
   removeCaseAsset, replaceCaseAsset, retryPendingCleanups, sanitizeAssetFilename, sha256Hex,
-  uploadCaseAsset, validateCaseAssetFile, validateCaseAssetMetadata, type AssetBucketClient
+  functionUploader, uploadCaseAsset, validateCaseAssetFile, validateCaseAssetMetadata,
+  type AssetBucketClient, type AssetUploader
 } from './assets'
 
 const CASE = '11111111-1111-4111-8111-111111111111'
@@ -229,38 +230,104 @@ describe('storage keys', () => {
   })
 })
 
+/** Stand-in for the Edge Function: keyed the way the endpoint keys it, recorded on the fake bucket. */
+function fakeUploader(bucket: FakeBucket, overrides: { error?: CaseAssetError; duplicate?: boolean } = {}): AssetUploader {
+  return async ({ caseId, kind, file }) => {
+    if (overrides.error) throw overrides.error
+    const data = await file.arrayBuffer()
+    const info = await validateCaseAssetFile({ ...file, size: data.byteLength, arrayBuffer: async () => data })
+    const path = caseAssetPath(caseId, kind, await sha256Hex(data), info.ext)
+    await bucket.upload(path, file, { contentType: info.mime, upsert: false })
+    return { path, url: url(path), duplicate: overrides.duplicate ?? false }
+  }
+}
+
 describe('uploadCaseAsset', () => {
-  it('uploads once with the sniffed content type, in order, and returns the public URL', async () => {
+  it('validates locally, then hands the file to the server endpoint', async () => {
     const bucket = fakeBucket()
     const stages: string[] = []
-    const result = await uploadCaseAsset({ caseId: CASE, kind: 'cover', file: png('cover.png'), onStage: (s) => stages.push(s) }, bucket)
+    const result = await uploadCaseAsset({ caseId: CASE, kind: 'cover', file: png('cover.png'), onStage: (s) => stages.push(s) }, fakeUploader(bucket))
     expect(bucket.uploads).toHaveLength(1)
     expect(bucket.uploads[0]).toMatch(new RegExp(`^cases/${CASE}/cover/[0-9a-f]{64}\\.png$`))
-    expect(bucket.options[0]).toMatchObject({ contentType: 'image/png', upsert: false })
     expect(result.url).toBe(url(result.path))
     expect(result.duplicate).toBe(false)
-    expect(stages).toEqual(['validating', 'hashing', 'uploading', 'done'])
+    expect(stages).toEqual(['validating', 'uploading', 'done'])
   })
 
-  it('uses the signature for the content type even when the browser claims something else', async () => {
+  it('rejects an invalid file before any request is made', async () => {
     const bucket = fakeBucket()
-    await uploadCaseAsset({ caseId: CASE, kind: 'scene', file: fileOf(pngBytes(), 'application/octet-stream', 'blob') }, bucket)
-    expect(bucket.options[0]).toMatchObject({ contentType: 'image/png' })
+    const uploader = fakeUploader(bucket)
+    await expect(uploadCaseAsset({ caseId: CASE, kind: 'scene', file: huge(CASE_ASSET_MAX_BYTES + 1) }, uploader)).rejects.toMatchObject({ code: 'file_too_large' })
+    await expect(uploadCaseAsset({ caseId: CASE, kind: 'scene', file: fileOf(text('<svg/>'), 'image/png', 'x.png') }, uploader)).rejects.toMatchObject({ code: 'unsafe_content' })
+    await expect(uploadCaseAsset({ caseId: CASE, kind: 'avatar', file: png() }, uploader)).rejects.toMatchObject({ code: 'invalid_kind' })
+    await expect(uploadCaseAsset({ caseId: 'nope', kind: 'scene', file: png() }, uploader)).rejects.toMatchObject({ code: 'invalid_case_id' })
+    expect(bucket.uploads).toHaveLength(0)
   })
 
-  it('treats "already exists" as a successful duplicate retry', async () => {
-    const bucket = fakeBucket({ uploadError: { message: 'The resource already exists', statusCode: '409' } })
-    const result = await uploadCaseAsset({ caseId: CASE, kind: 'scene', file: png('same.png') }, bucket)
+  it('passes the duplicate flag through for an identical retry', async () => {
+    const result = await uploadCaseAsset({ caseId: CASE, kind: 'scene', file: png('same.png') }, fakeUploader(fakeBucket(), { duplicate: true }))
     expect(result.duplicate).toBe(true)
   })
 
-  it('surfaces a real storage failure and never uploads an invalid file', async () => {
-    await expect(uploadCaseAsset({ caseId: CASE, kind: 'scene', file: png() }, fakeBucket({ uploadError: { message: 'row-level security', statusCode: '403' } })))
+  it('reports an uploader failure as upload_failed rather than claiming success', async () => {
+    await expect(uploadCaseAsset({ caseId: CASE, kind: 'scene', file: png() }, fakeUploader(fakeBucket(), { error: new CaseAssetError('upload_failed') })))
       .rejects.toMatchObject({ code: 'upload_failed' })
-    const bucket = fakeBucket()
-    await expect(uploadCaseAsset({ caseId: CASE, kind: 'scene', file: huge(CASE_ASSET_MAX_BYTES + 1) }, bucket)).rejects.toMatchObject({ code: 'file_too_large' })
-    await expect(uploadCaseAsset({ caseId: CASE, kind: 'scene', file: fileOf(text('<svg/>'), 'image/png', 'x.png') }, bucket)).rejects.toMatchObject({ code: 'unsafe_content' })
-    expect(bucket.uploads).toHaveLength(0)
+  })
+})
+
+describe('functionUploader', () => {
+  function invoker(result: { data?: unknown; error?: { message: string; context?: Response } | null }) {
+    const calls: Array<{ name: string; body: FormData }> = []
+    return {
+      calls,
+      invoke: async (name: string, options: { body: FormData }) => {
+        calls.push({ name, body: options.body })
+        return { data: result.data ?? null, error: result.error ?? null }
+      }
+    }
+  }
+  const okPath = `cases/${CASE}/scene/${'b'.repeat(64)}.png`
+  const realFile = () => new File([pngBytes().slice().buffer as ArrayBuffer], 'photo.png', { type: 'image/png' })
+
+  it('posts case_id, kind and the file to the upload endpoint', async () => {
+    const fake = invoker({ data: { path: okPath, url: url(okPath), duplicate: false } })
+    const result = await functionUploader(fake)({ caseId: CASE, kind: 'scene', file: realFile() })
+    expect(fake.calls).toHaveLength(1)
+    expect(fake.calls[0].name).toBe('detective-asset-upload')
+    expect(fake.calls[0].body.get('case_id')).toBe(CASE)
+    expect(fake.calls[0].body.get('kind')).toBe('scene')
+    expect(fake.calls[0].body.get('file')).toBeInstanceOf(Blob)
+    expect(result).toEqual({ path: okPath, url: url(okPath), duplicate: false })
+  })
+
+  it('refuses a key outside the case namespace, whatever the server says', async () => {
+    const outside = `cases/${OTHER_CASE}/scene/${'c'.repeat(64)}.png`
+    await expect(functionUploader(invoker({ data: { path: outside, url: url(outside) } }))({ caseId: CASE, kind: 'scene', file: realFile() }))
+      .rejects.toMatchObject({ code: 'upload_failed' })
+    await expect(functionUploader(invoker({ data: {} }))({ caseId: CASE, kind: 'scene', file: realFile() }))
+      .rejects.toMatchObject({ code: 'upload_failed' })
+  })
+
+  it.each([
+    [401, undefined, 'not_authenticated'],
+    [403, 'forbidden', 'forbidden'],
+    [413, 'file_too_large', 'file_too_large'],
+    [415, 'unsafe_content', 'unsafe_content'],
+    [415, 'unsupported_type', 'unsupported_type'],
+    [415, 'image_too_large', 'image_too_large'],
+    [404, 'case_not_found', 'invalid_case_id'],
+    [502, 'upload_failed', 'upload_failed']
+  ])('maps HTTP %s (%s) to %s', async (status, serverCode, expected) => {
+    const body = JSON.stringify({ error: serverCode ?? 'unauthorized' })
+    const error = { message: 'edge function returned a non-2xx status code', context: new Response(body, { status, headers: { 'Content-Type': 'application/json' } }) }
+    await expect(functionUploader(invoker({ error }))({ caseId: CASE, kind: 'scene', file: realFile() }))
+      .rejects.toMatchObject({ code: expected })
+  })
+
+  it('reports an undeployed endpoint instead of a generic upload failure', async () => {
+    const error = { message: 'Failed to send a request to the Edge Function' }
+    await expect(functionUploader(invoker({ error }))({ caseId: CASE, kind: 'scene', file: realFile() }))
+      .rejects.toMatchObject({ code: 'uploader_unavailable' })
   })
 })
 
@@ -270,7 +337,7 @@ describe('replaceCaseAsset', () => {
   it('saves the new reference, then removes the previous object', async () => {
     const bucket = fakeBucket()
     const persisted: Array<string | null> = []
-    const result = await replaceCaseAsset({ caseId: CASE, kind: 'scene', file: png('new.png'), previous: url(previousKey), persist: async (ref) => { persisted.push(ref) } }, bucket)
+    const result = await replaceCaseAsset({ caseId: CASE, kind: 'scene', file: png('new.png'), previous: url(previousKey), persist: async (ref) => { persisted.push(ref) } }, bucket, fakeUploader(bucket))
     expect(persisted).toEqual([result.asset.url])
     expect(result.previousRemoved).toBe(true)
     expect(bucket.removals).toEqual([previousKey])
@@ -280,14 +347,14 @@ describe('replaceCaseAsset', () => {
     const bucket = fakeBucket()
     const foreign = url(caseAssetPath(OTHER_CASE, 'scene', 'b'.repeat(64), 'png'))
     for (const previous of [foreign, '/brand-assets/legacy.jpg', 'legacy/cover.png']) {
-      expect((await replaceCaseAsset({ caseId: CASE, kind: 'scene', file: png(), previous, persist: async () => {} }, bucket)).previousRemoved).toBe(false)
+      expect((await replaceCaseAsset({ caseId: CASE, kind: 'scene', file: png(), previous, persist: async () => {} }, bucket, fakeUploader(bucket))).previousRemoved).toBe(false)
     }
     expect(bucket.removals).toEqual([])
   })
 
   it('deletes the new object when the database write fails (no orphan, no broken row)', async () => {
     const bucket = fakeBucket()
-    await expect(replaceCaseAsset({ caseId: CASE, kind: 'cover', file: png(), previous: null, persist: async () => { throw new Error('permission denied') } }, bucket))
+    await expect(replaceCaseAsset({ caseId: CASE, kind: 'cover', file: png(), previous: null, persist: async () => { throw new Error('permission denied') } }, bucket, fakeUploader(bucket)))
       .rejects.toMatchObject({ code: 'persist_failed' })
     expect(bucket.removals).toEqual([bucket.uploads[0]])
     expect(db.queued).toEqual([])
@@ -295,14 +362,14 @@ describe('replaceCaseAsset', () => {
 
   it('propagates a lost optimistic race as a conflict', async () => {
     const bucket = fakeBucket()
-    await expect(replaceCaseAsset({ caseId: CASE, kind: 'cover', file: png(), previous: null, persist: async () => { throw new CaseAssetError('conflict') } }, bucket))
+    await expect(replaceCaseAsset({ caseId: CASE, kind: 'cover', file: png(), previous: null, persist: async () => { throw new CaseAssetError('conflict') } }, bucket, fakeUploader(bucket)))
       .rejects.toMatchObject({ code: 'conflict' })
     expect(bucket.removals).toEqual([bucket.uploads[0]])
   })
 
   it('records a failed cleanup in the durable queue instead of failing the replace', async () => {
     const bucket = fakeBucket({ removeError: { message: 'storage exploded' } })
-    const result = await replaceCaseAsset({ caseId: CASE, kind: 'scene', file: png(), previous: url(previousKey), persist: async () => {} }, bucket)
+    const result = await replaceCaseAsset({ caseId: CASE, kind: 'scene', file: png(), previous: url(previousKey), persist: async () => {} }, bucket, fakeUploader(bucket))
     expect(result.previousRemoved).toBe(false)
     expect(db.queued).toEqual([{ object_path: previousKey, case_id: CASE, last_error: 'storage exploded' }])
   })

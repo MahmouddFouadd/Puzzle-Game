@@ -25,22 +25,45 @@
   - `public.detective_case_asset_cleanup` queue + `detective_case_asset_queue_cleanup(uuid,text)` and
     `detective_case_asset_cleanup_done(uuid)` — deferred, idempotent cleanup with retry (F-4).
   - RLS: `story.manage` holders can read/insert/update the queue; players and anon cannot.
+- `supabase/migrations/0044_detective_asset_server_side_upload.sql`
+  - Drops `detective_case_assets_admin_upload`, so **no client can INSERT into `storage.objects` for
+    case assets any more**. The only writer left is the `detective-asset-upload` Edge Function, which
+    uploads with the service role (RLS bypassed by design) after validating the bytes (F-6/F-7).
+  - Reads and deletes keep their 0041/0035 policies; `0042`'s UPDATE guard stays as defence in depth.
+  - Rollback SQL (re-create the 0041 policy) is in the migration header.
+
+### Server (`supabase/functions/detective-asset-upload/`)
+
+- `index.ts` — `POST` multipart endpoint: requires a Bearer token, re-checks `story.manage` with the
+  caller's own JWT, bounds the body (`5 MiB + 128 KiB` envelope), rejects non-multipart, validates the
+  file, requires the `detective_cases` row to exist, then uploads with the service role to a key it
+  builds itself (`cases/<uuid>/<kind>/<sha256>.<ext>`). Duplicate bytes are reported as `duplicate`
+  rather than failing. Every error is a stable code, never a storage message.
+- `validate.ts` — the authoritative byte gate: PNG/JPEG/WebP signature sniffing, real dimensions,
+  active-content rejection (HTML/SVG/PHP/XML/shebang), double-extension rejection, declared-type
+  mismatch rejection, 5 MiB and 8192 px caps. Deliberately Deno-free so Vitest can execute it.
+- `request-body.ts` — incremental body reader that aborts past the budget instead of buffering.
 
 ### Client (`src/detective/`)
 
-- `imageSignature.ts` (new) — magic-byte validation for PNG/JPEG/WebP, rejects HTML/SVG/PHP and
-  double extensions, normalises extension/MIME, enforces `CASE_ASSET_MAX_BYTES`. **Client-side only.**
-- `assets.ts` — `validateCaseAssetFile` now calls `validateBytes`; `replaceCaseAsset` compensates on
-  persist failure and queues cleanup on delete failure; `removeCaseAsset` queues cleanup; new
-  `retryPendingCleanup`.
+- `imageSignature.ts` (new) — the same checks in the browser, for immediate, precise feedback. It is
+  **advisory**: the server re-runs every rule against the bytes and is the only gate that can write.
+- `assets.ts` — `uploadCaseAsset` now posts the file to the Edge Function (`functionUploader`),
+  maps server codes to the UI's error copy, and refuses a returned key outside the case namespace;
+  `replaceCaseAsset` compensates on persist failure and queues cleanup on delete failure;
+  `removeCaseAsset` queues cleanup; new `retryPendingCleanup`.
 - `CaseImageField.tsx` — surfaces a "Retry cleanup" affordance when `pendingCleanup` is non-empty.
 - `DetectiveCaseEditor.tsx` / `HotspotEditor.tsx` — pass `caseId`, render pending-cleanup retry.
 
 ### Tests
 
 - `supabase/tests/detective_asset_guard.sql` (34 assertions) + `run_guard_checks.sh`.
+- `supabase/tests/detective_asset_policies.sql` updated: no client INSERT policy, direct upload denied
+  even for `story.manage`, key grammar still enforced by the helper.
+- `supabase/functions/detective-asset-upload/validate.test.ts` (24 tests, runs in Vitest) and
+  `request-body.test.ts` (4 tests) — the server-side gate is executed, not just described.
 - `src/detective/imageSignature.test.ts` (17 tests).
-- `src/detective/assets.test.ts` updated for the new compensation/queue behaviour.
+- `src/detective/assets.test.ts` updated for the endpoint, error mapping and compensation/queue behaviour.
 - CI: new step in `.github/workflows/sql-tests.yml` + audit thresholds.
 
 ## 2. Finding-by-finding status
@@ -50,11 +73,11 @@
 | F-1 UPDATE namespace escape | Medium | **FIXED** | `0042`, guard suite A5/A6/A7/A8/A9/A10 (all DENIED), A1/A2/A3/A4 (ALLOWED) |
 | F-5 referenced-asset deletion | Medium | **FIXED** | `0043` trigger; guard suite B1–B6 |
 | F-4 replace/remove interleaving | Medium | **FIXED** | `replaceCaseAsset` compensation + queue; race.audit.ts scenarios 4/5/8 |
-| F-6/F-7 payload bytes | Medium | **BLOCKED** | client magic bytes only; no Edge Function in repo |
+| F-6/F-7 payload bytes | Medium | **FIXED** | `0044` removes client INSERT; `detective-asset-upload` validates bytes server-side (`validate.ts`, 24 Vitest tests) |
 | F-2 cross-case writes | Low | **ACCEPTED WITH APPROVAL REQUIRED** | content-wide `story.manage` (0012) |
 | F-3 listing scope | Low | **ACCEPTED WITH APPROVAL REQUIRED** | SELECT gated on `story.manage` |
-| F-8 double extension | Low | **FIXED** (client) | `imageSignature.ts` |
-| F-9 size/MIME hosted | Low | **BLOCKED** (hosted unverified) | client + bucket limits |
+| F-8 double extension | Low | **FIXED** | rejected in the Edge Function (authoritative) and in `imageSignature.ts` (advisory) |
+| F-9 size/MIME hosted | Low | **BLOCKED** (hosted unverified) | server-side 5 MiB/8192 px gate + bucket limits; hosted Storage behaviour not exercised here |
 | F-10 public draft exposure | Low | **ACCEPTED WITH APPROVAL REQUIRED** | see §4 |
 | X-1 pack script writer | Info | **ACCEPTED** | 0033 cannot clobber an uploaded cover (content-addressed) |
 
@@ -86,27 +109,45 @@ approve a follow-up phase to migrate to a private bucket with signed URLs (impac
 existing absolute URLs, Detective Mode, admin previews, mobile clients). Bucket visibility is **not**
 changed in this phase.
 
-## 5. Client-side validation boundary (F-6/F-7)
+## 5. Content validation boundary (F-6/F-7)
 
-`imageSignature.ts` verifies magic bytes and rejects HTML/SVG/PHP and double extensions, but this is a
-convenience gate, not a security boundary — a hostile client can bypass it. Genuine server-side
-validation would require a Supabase Edge Function or a server-side upload endpoint, neither of which
-exists in this repository's architecture (Vite SPA + Supabase client). Implementing one here would
-require introducing service-role credentials into a new runtime, which is out of scope and would
-violate the "never expose service-role in browser code" rule.
+The repository already ships Supabase Edge Functions (`supabase/functions/content-studio-generate`, which
+already uses `SUPABASE_SERVICE_ROLE_KEY` inside Deno), so a genuine server-side validator was implementable
+without inventing a new runtime. It is implemented as follows.
 
-**Consequence:** the feature is BLOCKED for staging on the F-6/F-7 requirement unless the product owner
-either (a) accepts client-side magic bytes as the interim control, or (b) authorises a follow-up
-phase that adds a server-side validator. The bucket's `allowed_mime_types` and `file_size_limit` remain
-the only server-side controls today.
+1. **The browser cannot write case assets.** `0044` drops the client INSERT policy. `authenticated` has no
+   INSERT policy left on `storage.objects` for this bucket, so a `story.manage` user cannot POST bytes with
+   curl, and `upsert` cannot sidestep it. Players and anon were already denied.
+2. **One endpoint validates and writes.** `detective-asset-upload` re-authenticates the caller, re-checks
+   `story.manage` with the caller's JWT, bounds the body before buffering, then decides the format from the
+   bytes: signature sniffing, real dimensions, active-content rejection, double-extension rejection,
+   declared-type mismatch rejection, 5 MiB and 8192 px caps. Only then does it write, with the service role,
+   to a key it composes itself (`cases/<uuid>/<kind>/<sha256>.<ext>`).
+3. **The browser copy is advisory.** `imageSignature.ts` repeats the rules for instant feedback in the editor.
+   If it were removed or bypassed, the server would still refuse the payload; the documentation no longer
+   relies on it as a control.
+
+Residual limits, stated plainly:
+
+- The endpoint cannot be executed in this environment (no Deno runtime, no hosted project). Its validator is
+  covered by 24 Vitest tests and its request bounding by 4; the HTTP handler itself, the service-role upload and
+  the 401/403/413/415 responses are **unverified until deployed to staging** (§7).
+- The service role can always write; a bug in this function would be a bug in a privileged path. It is small,
+  dependency-free apart from `@supabase/supabase-js`, and every branch returns a fixed error code.
+- Deployment order matters: the function must exist before `0044` is applied where the studio is in use,
+  otherwise uploads fail closed with `upload_failed`/`uploader_unavailable` (the editor shows a retry message).
+- The bucket's `allowed_mime_types` and `file_size_limit` remain as a second, Storage-side control.
 
 ## 6. Tests run
 
-See `PHASE_0_9_1_B_TEST_EVIDENCE.md`. Summary: Vitest 25 files / 226 tests pass; tsc 0; build 0;
-SQL asset 17 assertions + guard 34 assertions pass; migration 9/9; full run_all 134 + detective 39.
+See `PHASE_0_9_1_B_TEST_EVIDENCE.md`. Summary: Vitest 27 files / 265 tests pass; tsc 0; build 0;
+SQL asset 18 assertions + guard 34 assertions pass; migration 9/9; full run_all 134 + detective 30.
 
 ## 7. Not verified (BLOCKED)
 
+- The Edge Function at runtime: Deno execution, service-role upload, duplicate handling and the
+  401/403/413/415 responses (no Deno binary and no hosted project here). Its validator and body limiter
+  are executed by Vitest; the handler is not.
 - Real hosted upload end-to-end (no project/credentials here).
 - Server-side MIME/size enforcement by the hosted Storage service.
 - Signed-in AR/EN browser walkthrough and screenshots.

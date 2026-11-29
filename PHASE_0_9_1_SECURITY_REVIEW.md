@@ -145,9 +145,11 @@ See `PHASE_0_9_1_B_SECURITY_REMEDIATION.md` for the full per-finding status. Sum
   deferred cleanup queue; a Storage delete can no longer orphan a referenced object.
 * F-4 (replace/remove interleaving) — **FIXED** by `replaceCaseAsset` compensation and the idempotent
   cleanup queue.
-* F-6/F-7 (payload bytes) — **BLOCKED** for staging: magic-byte validation is implemented in
-  `src/detective/imageSignature.ts` and enforced in `validateCaseAssetFile`, but it is client-side only;
-  no Edge Function or server-side upload endpoint exists in this repository. See the release decision.
+* F-6/F-7 (payload bytes) — **FIXED**: `0044` removes the client INSERT policy on `storage.objects` for
+  case assets, and the `detective-asset-upload` Edge Function validates the bytes (signature, dimensions,
+  active content, double extensions, declared-type mismatch, 5 MiB / 8192 px) before writing with the
+  service role. The browser copy in `src/detective/imageSignature.ts` is advisory only. The handler's
+  runtime behaviour is unverified until deployed (recorded in the release decision).
 * F-2/F-3 (cross-case writes, listing scope) — **ACCEPTED WITH APPROVAL REQUIRED**: consistent with
   the content-wide `story.manage` model in `0012`.
 * Public bucket / draft exposure — **ACCEPTED WITH APPROVAL REQUIRED**: recorded as a product decision.

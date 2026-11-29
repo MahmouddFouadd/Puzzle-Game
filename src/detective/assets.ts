@@ -36,7 +36,8 @@ export type CaseAssetErrorCode =
   | 'unsupported_type' | 'file_too_large' | 'empty_file'
   | 'unsafe_content' | 'invalid_filename' | 'mime_mismatch' | 'image_too_large'
   | 'invalid_case_id' | 'invalid_kind' | 'invalid_reference' | 'cross_case_path'
-  | 'not_authenticated' | 'upload_failed' | 'persist_failed' | 'delete_failed' | 'reference_in_use' | 'conflict'
+  | 'not_authenticated' | 'forbidden' | 'uploader_unavailable' | 'upload_failed'
+  | 'persist_failed' | 'delete_failed' | 'reference_in_use' | 'conflict'
 
 export class CaseAssetError extends Error {
   code: CaseAssetErrorCode
@@ -70,6 +71,8 @@ export function assetErrorText(e: unknown, ar: boolean): string {
     invalid_reference: ['مسار الصورة غلط.', 'The image reference is invalid.'],
     cross_case_path: ['الصورة دي مش تابعة للقضية دي.', 'That image belongs to a different case.'],
     not_authenticated: ['لازم تسجّل دخول الأول.', 'Sign in first.'],
+    forbidden: ['مش عندك صلاحية تعديل القضايا.', 'You do not have permission to edit detective cases.'],
+    uploader_unavailable: ['خدمة رفع الصور مش متاحة دلوقتي. جرّب تاني بعد شوية أو كلّم المسؤول.', 'The image upload service is unavailable. Try again later or contact an administrator.'],
     upload_failed: ['الرفع فشل. اتأكد من الاتصال وجرّب تاني.', 'The upload failed. Check the connection and try again.'],
     persist_failed: ['الصورة اترفعت بس الحفظ فشل. جرّب تاني — مش هيتكرر.', 'The image uploaded but saving failed. Retry — it will not duplicate.'],
     delete_failed: ['مش قادرين نشيل الصورة دلوقتي. جرّب تاني.', 'The image could not be removed. Try again.'],
@@ -225,39 +228,81 @@ export type UploadStage = 'validating' | 'hashing' | 'uploading' | 'done'
 export type AssetStage = UploadStage | 'saving' | 'cleaning'
 export type UploadedAsset = { path: string; url: string; duplicate: boolean }
 
-const DUPLICATE_OBJECT = /already exists|duplicate|resource already exists/i
 const IN_USE_OBJECT = /in use|in_use|23503|foreign key/i
 
+/**
+ * The one upload path. It is a call to the `detective-asset-upload` Edge Function, because 0044 removed
+ * the client INSERT policy on `storage.objects`: bytes are validated on the server and written with the
+ * service role, so a stolen JWT plus curl cannot put a payload in the bucket.
+ */
+export type AssetUploader = (input: { caseId: string; kind: CaseAssetKind; file: File }) => Promise<UploadedAsset>
+
+export type FunctionsInvoker = {
+  invoke(name: string, options: { body: FormData }): Promise<{
+    data: unknown
+    error: { message: string; context?: Response } | null
+  }>
+}
+
+const UPLOAD_FUNCTION = 'detective-asset-upload'
+const SERVER_CODES = new Set<string>([
+  'unsupported_type', 'file_too_large', 'empty_file', 'unsafe_content', 'invalid_filename', 'mime_mismatch',
+  'image_too_large', 'invalid_case_id', 'invalid_kind', 'forbidden', 'case_not_found', 'unauthorized'
+])
+
+async function uploadFailureCode(error: { message: string; context?: Response }): Promise<CaseAssetErrorCode> {
+  const status = error.context?.status
+  let serverCode = ''
+  try {
+    const body = (await error.context?.clone().json()) as { error?: string } | undefined
+    serverCode = body?.error ?? ''
+  } catch { /* not JSON: fall back to the status code */ }
+
+  if (serverCode === 'unauthorized' || status === 401) return 'not_authenticated'
+  if (status === 403) return 'forbidden'
+  if (serverCode === 'case_not_found') return 'invalid_case_id'
+  if (SERVER_CODES.has(serverCode)) return serverCode as CaseAssetErrorCode
+  if (status === 404 || /not found|failed to send|relay/i.test(error.message)) return 'uploader_unavailable'
+  if (status === 413) return 'file_too_large'
+  return 'upload_failed'
+}
+
+/** Default uploader: multipart POST to the validating Edge Function; the client never names the key. */
+export function functionUploader(invoker: FunctionsInvoker = supabase.functions as unknown as FunctionsInvoker): AssetUploader {
+  return async ({ caseId, kind, file }) => {
+    const form = new FormData()
+    form.set('case_id', caseId)
+    form.set('kind', kind)
+    form.set('file', file, sanitizeAssetFilename(file.name) || 'asset')
+
+    const { data, error } = await invoker.invoke(UPLOAD_FUNCTION, { body: form })
+    if (error) throw new CaseAssetError(await uploadFailureCode(error), error.message)
+
+    const payload = data as Partial<UploadedAsset> | null
+    if (!payload?.path || !payload.url) throw new CaseAssetError('upload_failed', 'invalid_response')
+    // The endpoint is the only writer and builds the key itself; a key outside this case's namespace
+    // means something other than this endpoint answered.
+    if (!isCaseAssetObjectPath(payload.path, caseId)) throw new CaseAssetError('upload_failed', 'unexpected_path')
+    return { path: payload.path, url: payload.url, duplicate: payload.duplicate === true }
+  }
+}
+
 export async function uploadCaseAsset(
-  input: { caseId: string; kind: CaseAssetKind; file: File; onStage?: (stage: AssetStage) => void },
-  bucket: AssetBucketClient = caseAssetBucket()
+  input: { caseId: string; kind: string; file: File; onStage?: (stage: AssetStage) => void },
+  uploader: AssetUploader = functionUploader()
 ): Promise<UploadedAsset> {
   input.onStage?.('validating')
   if (!UUID_RE.test(input.caseId || '')) throw new CaseAssetError('invalid_case_id')
+  if (!(CASE_ASSET_KINDS as readonly string[]).includes(input.kind)) throw new CaseAssetError('invalid_kind')
   validateCaseAssetMetadata(input.file)
-
-  input.onStage?.('hashing')
-  const data = await input.file.arrayBuffer()
-  const info = await validateCaseAssetFile({ ...input.file, size: data.byteLength, arrayBuffer: async () => data })
-  const hash = await sha256Hex(data)
-  const path = caseAssetPath(input.caseId, input.kind, hash, info.ext)
+  // Advisory only: the same rules run again, and authoritatively, in the Edge Function. This pass exists
+  // so the editor can show a precise message without a round trip.
+  await validateCaseAssetFile(input.file)
 
   input.onStage?.('uploading')
-  // upsert:false + a content-addressed key gives idempotent retries: the second attempt of the same
-  // bytes is reported as a duplicate instead of silently overwriting or making a second copy.
-  // The content type comes from the sniffed signature, never from File.type.
-  const result = await bucket.upload(path, input.file, { contentType: info.mime, upsert: false, cacheControl: '31536000' })
-  let duplicate = false
-  if (result.error) {
-    const status = String(result.error.statusCode ?? '')
-    if (DUPLICATE_OBJECT.test(result.error.message) || status === '409') duplicate = true
-    else throw new CaseAssetError('upload_failed', result.error.message)
-  }
-
-  const url = bucket.getPublicUrl(path).data?.publicUrl
-  if (!url) throw new CaseAssetError('upload_failed', 'public_url_unavailable')
+  const result = await uploader({ caseId: input.caseId, kind: input.kind as CaseAssetKind, file: input.file })
   input.onStage?.('done')
-  return { path, url, duplicate }
+  return result
 }
 
 /** Every stored representation of one key, so a reference count catches both the URL and the key. */
@@ -379,9 +424,10 @@ export async function replaceCaseAsset(
     persist: (reference: string | null) => Promise<void>
     onStage?: (stage: AssetStage) => void
   },
-  bucket: AssetBucketClient = caseAssetBucket()
+  bucket: AssetBucketClient = caseAssetBucket(),
+  uploader: AssetUploader = functionUploader()
 ): Promise<{ asset: UploadedAsset; previousRemoved: boolean }> {
-  const asset = await uploadCaseAsset({ caseId: input.caseId, kind: input.kind, file: input.file, onStage: input.onStage }, bucket)
+  const asset = await uploadCaseAsset({ caseId: input.caseId, kind: input.kind, file: input.file, onStage: input.onStage }, uploader)
 
   input.onStage?.('saving')
   try {

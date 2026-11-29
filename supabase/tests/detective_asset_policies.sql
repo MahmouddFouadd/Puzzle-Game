@@ -26,11 +26,21 @@ begin
   if n <> 1 then raise exception 'FAIL detective-case-assets bucket is missing, private, or has the wrong limits/MIME types'; end if;
   raise notice 'ok bucket: public, 5 MiB, jpeg/png/webp only';
 
-  -- ---------- 2. the four policies, authenticated only ----------
+  -- ---------- 2. the remaining policies, authenticated only ----------
   select count(*) into n
   from pg_policies
   where schemaname = 'storage' and tablename = 'objects' and policyname like 'detective_case_assets_%';
-  if n <> 4 then raise exception 'FAIL expected 4 detective_case_assets_* policies, found %', n; end if;
+  if n <> 3 then raise exception 'FAIL expected 3 detective_case_assets_* policies after 0044, found %', n; end if;
+
+  -- 0044 removed the client INSERT policy: the only writer is the validating Edge Function.
+  if exists (
+    select 1 from pg_policies
+    where schemaname = 'storage' and tablename = 'objects' and cmd = 'INSERT'
+      and policyname like 'detective_case_assets_%'
+  ) then
+    raise exception 'FAIL a client INSERT policy for case assets still exists';
+  end if;
+  raise notice 'ok no client INSERT policy remains for case assets (0044)';
 
   for pol in
     select policyname, cmd, roles::text[] as pol_roles
@@ -41,9 +51,6 @@ begin
     if granted <> 'authenticated' then
       raise exception 'FAIL % is granted to % instead of authenticated only', pol.policyname, granted;
     end if;
-    if pol.policyname = 'detective_case_assets_admin_upload' and pol.cmd <> 'INSERT' then
-      raise exception 'FAIL upload policy has command %', pol.cmd;
-    end if;
     if pol.policyname = 'detective_case_assets_admin_read' and pol.cmd <> 'SELECT' then
       raise exception 'FAIL read policy has command %', pol.cmd;
     end if;
@@ -51,15 +58,25 @@ begin
   if not exists (select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='detective_case_assets_admin_read') then
     raise exception 'FAIL 0041 did not add the admin SELECT policy';
   end if;
-  raise notice 'ok four case-asset policies exist and every one is authenticated-only (never anon/PUBLIC)';
+  raise notice 'ok every remaining case-asset policy is authenticated-only (never anon/PUBLIC)';
 
-  -- ---------- 3. authorisation + namespace predicates ----------
-  select with_check into wc from pg_policies where schemaname='storage' and tablename='objects' and policyname='detective_case_assets_admin_upload';
-  if wc is null then raise exception 'FAIL upload policy has no WITH CHECK'; end if;
-  if wc not like '%story.manage%' then raise exception 'FAIL upload policy does not require story.manage: %', wc; end if;
-  if wc like '%detective.manage%' then raise exception 'FAIL upload policy references the non-existent detective.manage permission'; end if;
-  if wc not like '%detective_case_asset_key_ok%' then raise exception 'FAIL upload policy has no namespace guard function: %', wc; end if;
-  raise notice 'ok upload policy requires story.manage and a cases/<case-uuid>/<kind>/<file> key';
+  -- ---------- 3. key grammar (0042) is still enforced by the helper ----------
+  if public.detective_case_asset_key_ok('cases/11111111-1111-4111-8111-111111111111/cover/' || repeat('a', 64) || '.png') is not true then
+    raise exception 'FAIL the key helper rejects a well-formed key';
+  end if;
+  if public.detective_case_asset_key_ok('stray-cover.png') is not false then
+    raise exception 'FAIL the key helper accepts a key outside cases/<uuid>/<kind>/';
+  end if;
+  if public.detective_case_asset_key_ok('cases/11111111-1111-4111-8111-111111111111/cover/../../other-case/secret.png') is not false then
+    raise exception 'FAIL the key helper accepts a traversal key';
+  end if;
+  if public.detective_case_asset_key_ok('cases/11111111-1111-4111-8111-111111111111/cover/' || repeat('a', 64) || '.svg') is not false then
+    raise exception 'FAIL the key helper accepts a .svg key';
+  end if;
+  if public.detective_case_asset_key_ok('cases/11111111-1111-4111-8111-111111111111/avatar/' || repeat('a', 64) || '.png') is not false then
+    raise exception 'FAIL the key helper accepts an unknown asset kind';
+  end if;
+  raise notice 'ok the 0042 key helper still accepts a namespaced key and rejects stray/traversal/.svg/unknown-kind keys';
 
   select qual into q from pg_policies where schemaname='storage' and tablename='objects' and policyname='detective_case_assets_admin_read';
   if q is null or q not like '%story.manage%' then raise exception 'FAIL read policy does not require story.manage: %', q; end if;
@@ -74,6 +91,11 @@ begin
 end $$;
 
 -- ---------- 4. behaviour as an administrator with story.manage ----------
+-- One object stands in for what the Edge Function writes with the service role. It is created as the
+-- migration owner, which bypasses RLS exactly as the service role does.
+insert into storage.objects (bucket_id, name) values
+  ('detective-case-assets', 'cases/11111111-1111-4111-8111-111111111111/cover/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png');
+
 set role authenticated;
 select set_config('app.uid', '00000000-0000-4000-8000-0000000000a1', false);
 
@@ -82,11 +104,11 @@ declare n int;
 begin
   begin
     insert into storage.objects (bucket_id, name) values
-      ('detective-case-assets', 'cases/11111111-1111-4111-8111-111111111111/cover/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png');
-  exception when insufficient_privilege then
-    raise exception 'FAIL an administrator could not upload inside cases/<id>/cover/';
+      ('detective-case-assets', 'cases/11111111-1111-4111-8111-111111111111/cover/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.png');
+    raise exception 'FAIL an administrator could upload directly to storage (0044 should have removed the policy)';
+  exception when insufficient_privilege then null;
   end;
-  raise notice 'ok admin upload in the case namespace is allowed';
+  raise notice 'ok direct upload is denied even for a story.manage administrator (server-side validation only)';
 
   begin
     insert into storage.objects (bucket_id, name) values ('detective-case-assets', 'stray-cover.png');

@@ -1,0 +1,33 @@
+-- 0044: Detective case assets — the browser no longer writes to the bucket directly.
+--
+-- Why: 0035 (and its 0041 replacement) let any `story.manage` holder INSERT into
+-- storage.objects for `cases/...`. An RLS policy can see the row — bucket, name, mimetype,
+-- metadata — but never the file's bytes, so a client could still store HTML, SVG or PHP under a
+-- `.png` name and rely on the served content type. Client-side sniffing (src/detective/assets.ts)
+-- is a convenience gate, not a security boundary: curl and a stolen JWT bypass it.
+--
+-- The only writer for case assets is now the Edge Function `detective-asset-upload`
+-- (supabase/functions/detective-asset-upload). It authenticates the caller, re-checks
+-- `story.manage`, bounds and buffers the body, decides the format from the bytes, and uploads with
+-- the service role, which bypasses RLS by design. With the INSERT policy gone, a client request can
+-- no longer create an object by any route:
+--
+--   * authenticated INSERT  -> no policy, denied;
+--   * UPSERT/UPDATE         -> no INSERT policy, and 0042 still refuses a rename out of the
+--                              case/kind namespace (kept as defence in depth);
+--   * anon                  -> already denied;
+--   * service role          -> the endpoint above, the only path that validates bytes.
+--
+-- Reads are unchanged (public bucket, plus the 0041 SELECT policy for the studio's own listing) and
+-- DELETE is unchanged (story.manage, guarded by the 0043 reference-count trigger). Replacements are
+-- "upload the new object, persist the reference, delete the old one", so no UPDATE is needed.
+--
+-- Deployment note: the Edge Function must be deployed before this migration reaches an environment
+-- the studio uses, otherwise uploads fail with `upload_failed` until it is. Rollback is additive and
+-- does not touch data:
+--
+--   create policy detective_case_assets_admin_upload on storage.objects
+--     for insert to authenticated
+--     with check (bucket_id = 'detective-case-assets' and public.detective_case_asset_key_ok(name, 'INSERT'));
+
+drop policy if exists detective_case_assets_admin_upload on storage.objects;
