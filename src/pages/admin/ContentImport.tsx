@@ -5,6 +5,7 @@ import {
   recordImportErrors, updateImportBatch, uploadContentAsset, type ContentCategory
 } from '../../content/api'
 import { createExcelTemplate, parseContentPackage, type ImportIssue, type ParsedContentPackage } from '../../content/importer'
+import { saveFile } from '../../lib/saveFile'
 
 type Batch = Awaited<ReturnType<typeof listImportBatches>>[number]
 
@@ -41,14 +42,16 @@ export default function ContentImport() {
     void Promise.all([listCategories(), refreshHistory()]).then(([rows]) => setCategories(rows)).catch((e) => setError(e instanceof Error ? e.message : t('loadFailed')))
   }, [refreshHistory, t])
 
+  const [templateBusy, setTemplateBusy] = useState(false)
   const downloadTemplate = async () => {
-    setError('')
+    if (templateBusy) return
+    setError(''); setNotice(''); setTemplateBusy(true)
     try {
-      const blob = await createExcelTemplate()
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a'); link.href = url; link.download = 'story-puzzle-content-template.xlsx'; link.click()
-      URL.revokeObjectURL(url)
-    } catch (e) { setError(e instanceof Error ? e.message : t('errGeneric')) }
+      // The old code clicked a detached link and revoked its URL immediately, which cancels the
+      // download in several browsers and never works in the Android app; saveFile handles both.
+      const result = await saveFile(await createExcelTemplate(), 'story-puzzle-content-template.xlsx', t('downloadTemplate'))
+      if (result !== 'cancelled') setNotice(result === 'shared' ? t('exportShared') : t('exportDone'))
+    } catch { setError(t('exportFailed')) } finally { setTemplateBusy(false) }
   }
 
   const chooseWorkbook = (event: ChangeEvent<HTMLInputElement>) => { setWorkbookFile(event.target.files?.[0] ?? null); setParsed(null); setBatchId(''); setBatchStatus(''); setNotice('') }
@@ -140,7 +143,7 @@ export default function ContentImport() {
       <section className="card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="font-display text-2xl">{t('excelImport')}</h3>
-          <button className="btn-ghost" type="button" onClick={() => void downloadTemplate()}>{t('downloadTemplate')}</button>
+          <button className="btn-ghost" type="button" disabled={templateBusy} onClick={() => void downloadTemplate()}>{templateBusy ? t('exporting') : t('downloadTemplate')}</button>
         </div>
         <p className="text-sm opacity-75">{t('contentImportHelp')}</p>
         <div className="grid gap-3 md:grid-cols-2">

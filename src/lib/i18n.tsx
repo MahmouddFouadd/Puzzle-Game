@@ -4,6 +4,15 @@ export type Lang = 'en' | 'ar'
 
 const dict = {
   en: {
+    exportExcel: 'Export Excel', exporting: 'Preparing…', exportDone: 'File downloaded.', exportShared: 'File ready — choose where to save or share it.', exportFailed: 'Could not create the file. Please try again.',
+    settingsLimitsTitle: 'Limits', settingsPieces: 'Puzzle pieces per image', settingsPiecesHelp: 'Range an editor can choose when cutting a story image.',
+    settingsTeams: 'Teams per room', settingsTeamsHelp: 'How many teams a room can be created with.', settingsMembers: 'Players per team', settingsMembersHelp: 'Smallest and largest team size allowed in a room.',
+    settingsRulesTitle: 'Default game rules', settingsRulesHelp: 'Used by every story that follows the platform defaults. Stories with their own fixed values and rooms already running are not affected.',
+    settingsScoring: 'Scoring', settingsScoringHelp: 'Points added or deducted for each outcome.', settingsAnswers: 'Answers & timing', settingsAnswersHelp: 'What happens when a team answers a card.',
+    settingsDeck: 'Deck, rescue & captain', settingsDeckHelp: 'Card recycling, rescue draws and captain failover.',
+    rangeMin: 'Minimum', rangeMax: 'Maximum', rangeTo: 'to', rangeInvalid: 'Minimum must be at least 1 and not greater than the maximum.', allowedValues: 'Allowed', fieldInvalid: 'Value out of range.',
+    noTimeLimit: 'No time limit', secondsShort: 's', unsavedChanges: 'unsaved changes', allSaved: 'All changes saved', discardChanges: 'Discard', restoreRecommended: 'Restore recommended values',
+    confirmSaveTitle: 'Save these changes?', confirmSaveHelp: 'They apply to new rooms immediately.', confirmSave: 'Save changes', fixErrors: 'Fix the highlighted fields before saving.', settingOn: 'On', settingOff: 'Off',
     homeTagline: 'Solve questions together, win puzzle pieces, and reveal the hidden story picture.', chooseMode: 'Choose a game', modeTeams: 'Teams · live room', modeSolo: 'Solo · case file',
     modePuzzleTitle: 'Story Puzzle', modePuzzleDesc: 'Join your room, answer clue cards and rebuild the picture before the other teams.', joinRoomCta: 'Join a room',
     modeDetectiveTitle: 'Detective Mode', modeDetectiveDesc: 'Inspect scenes, collect evidence and solve the case.', openCases: 'Open cases',
@@ -119,6 +128,15 @@ const dict = {
     noStoryChoices: 'No editable stories available.'
   },
   ar: {
+    exportExcel: 'تصدير Excel', exporting: 'جارٍ التجهيز…', exportDone: 'تم تنزيل الملف.', exportShared: 'الملف جاهز — اختر مكان الحفظ أو المشاركة.', exportFailed: 'تعذّر إنشاء الملف. حاول مرة أخرى.',
+    settingsLimitsTitle: 'الحدود', settingsPieces: 'عدد قطع البازل لكل صورة', settingsPiecesHelp: 'المدى المتاح للمحرر عند تقطيع صورة القصة.',
+    settingsTeams: 'عدد الفرق في الغرفة', settingsTeamsHelp: 'كم فريقًا يمكن إنشاء الغرفة به.', settingsMembers: 'عدد اللاعبين في الفريق', settingsMembersHelp: 'أصغر وأكبر حجم مسموح للفريق داخل الغرفة.',
+    settingsRulesTitle: 'قواعد اللعب الافتراضية', settingsRulesHelp: 'تُستخدم في كل قصة تتبع إعدادات المنصة. القصص ذات القيم الثابتة والغرف الجارية لا تتأثر.',
+    settingsScoring: 'النقاط', settingsScoringHelp: 'النقاط المضافة أو المخصومة لكل نتيجة.', settingsAnswers: 'الإجابات والوقت', settingsAnswersHelp: 'ماذا يحدث عندما يجيب الفريق على البطاقة.',
+    settingsDeck: 'الكروت والإنقاذ والكابتن', settingsDeckHelp: 'إعادة تدوير الكروت وسحبات الإنقاذ وانتقال الكابتن.',
+    rangeMin: 'الحد الأدنى', rangeMax: 'الحد الأقصى', rangeTo: 'إلى', rangeInvalid: 'الحد الأدنى يجب أن يكون 1 على الأقل وألا يزيد عن الحد الأقصى.', allowedValues: 'المسموح', fieldInvalid: 'القيمة خارج المدى المسموح.',
+    noTimeLimit: 'بدون حد زمني', secondsShort: 'ث', unsavedChanges: 'تغييرات غير محفوظة', allSaved: 'كل التغييرات محفوظة', discardChanges: 'تجاهل', restoreRecommended: 'استعادة القيم الموصى بها',
+    confirmSaveTitle: 'حفظ هذه التغييرات؟', confirmSaveHelp: 'تُطبّق على الغرف الجديدة فورًا.', confirmSave: 'حفظ التغييرات', fixErrors: 'صحّح الحقول المظللة قبل الحفظ.', settingOn: 'مفعّل', settingOff: 'متوقف',
     homeTagline: 'أجيبوا عن الأسئلة معًا، واربحوا قطع الأحجية، واكشفوا صورة الحكاية المخفية.', chooseMode: 'اختر اللعبة', modeTeams: 'فرق · غرفة مباشرة', modeSolo: 'فردي · ملف قضية',
     modePuzzleTitle: 'أحجية الحكاية', modePuzzleDesc: 'ادخل غرفتك، وأجب عن بطاقات الأدلة، وأكمل الصورة قبل الفرق الأخرى.', joinRoomCta: 'ادخل غرفة',
     modeDetectiveTitle: 'وضع المحقق', modeDetectiveDesc: 'افحص المشاهد، واجمع الأدلة، وحُلّ القضية.', openCases: 'افتح القضايا',
