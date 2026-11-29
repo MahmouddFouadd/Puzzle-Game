@@ -12,16 +12,16 @@
 | 3 | `npx vitest run` | 0 | 25 files, 226 tests pass |
 | 4 | `sh supabase/tests/run_asset_checks.sh assets` (PG 16 @ 5433) | 0 | 17 `ok` assertions, `##### detective asset policy checks passed` |
 | 5 | `sh supabase/tests/run_guard_checks.sh guard` | 0 | 34 assertions, `##### asset guard checks passed` |
-| 6 | `sh supabase/tests/run_migration_checks.sh mig` | 0 | 9/9 |
+| 6 | `sh supabase/tests/run_migration_checks.sh mig` | 0 | 9/9 (table-count guard now **87**, was 86: 0043 adds `detective_asset_cleanups`) |
 | 7 | `sh supabase/tests/run_all.sh t` | 0 | 134 assertions |
 | 8 | `sh supabase/tests/run_detective.sh t` | 0 | 39 assertions |
-| 9 | `sh .verify-tools/audit.sh` | 0 | all suites present, no unexpected errors |
+| 9 | `bash .verify-tools/audit.sh` | 0 | 31 expected denials, stage1=134, stage2=30, `AUDIT_STATUS=0` |
 
 Environment: PostgreSQL 16.16 at 127.0.0.1:5433, Node v24.22.1, npm 11.19.1. PATH prefixed with `.verify-tools/pg/bin`.
 
 ## 2. New executable tests
 
-### SQL — `supabase/tests/detective_asset_guard.sql` (34 assertions)
+### SQL — `supabase/tests/detective_asset_guard.sql` (34 assertions, 34/34 PASS in the matrix)
 
 - A1–A4: metadata-only UPDATE, in-namespace extension change (png→jpg), in-namespace kind change? denied, in-namespace case change? denied — actually A3/A4 assert that changing kind or case is denied.
 - A5–A10: rename out of namespace, change extension to `.svg`, rename into another case's folder, rename a legacy object into the namespace, rename with a double extension, rename to a malformed UUID — all DENIED.
@@ -77,3 +77,13 @@ Environment: PostgreSQL 16.16 at 127.0.0.1:5433, Node v24.22.1, npm 11.19.1. PAT
 - Private-bucket migration.
 
 These are listed in `PHASE_0_9_1_B_RELEASE_DECISION.md` as blockers/conditions.
+
+## 5. CI gate correction found during remediation
+
+The first push of this branch failed the workflow at step *Migration privilege assertions on an
+isolated database*: that suite asserts the exact number of `public` tables (`86`) as a schema-size
+regression guard, and migration `0043` legitimately adds `detective_asset_cleanups` (now **87**).
+The guard was updated to 87 together with the migration — the assertion is a deliberate tripwire, not
+a bug, and it did its job. The workflow's own audit step also counted guard assertions with the
+asset-suite pattern (`^NOTICE:  ok`), which the guard suite prints only once; it now counts the
+matrix's `PASS` verdict column instead. Both fixes are in commit `40900f3`..`HEAD` of this branch.

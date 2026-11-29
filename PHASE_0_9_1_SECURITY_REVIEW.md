@@ -115,8 +115,10 @@ Only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (already public by design)
 
 * Additive and forward-only; `0035` and the Phase 0.9 grading fix `0036` are untouched.
 * Only `storage.objects` policies change; no table, column, function, grant or data is created, dropped
-  or rewritten. `migration_privileges.sql` (86 public tables, TRUNCATE posture, bucket public) still
-  passes, which is the regression guard for exactly that.
+  or rewritten. `migration_privileges.sql` (TRUNCATE posture, bucket public) still passes, which is
+  the regression guard for exactly that. Phase 0.9.1-B's `0043` adds one table
+  (`detective_asset_cleanups`, for the deferred cleanup queue), so that guard now expects **87** public
+  tables (was 86); the new table has RLS enabled and is `story.manage`-only.
 * Rollback: see the header of `0041` — drop the read policy, recreate the upload policy as `0035` had
   it. Rolling back re-opens arbitrary keys and hides listing; it never deletes stored objects.
 * Applied nowhere: no `supabase db push`, no linked project, no production Storage change. The local

@@ -279,9 +279,10 @@ jobs:
           asset_ok=$(grep -cE '^NOTICE:  ok' "$s3" || true)
           echo "asset policy assertions: $asset_ok"
           [ "$asset_ok" -ge 15 ] || problem "only $asset_ok asset policy assertions ran (expected at least 15)."
-          guard_ok=$(grep -cE '^NOTICE:  ok' "$s4" || true)
+          # The guard suite prints a matrix whose last column is the verdict, then one NOTICE summary.
+          guard_ok=$(grep -cE 'PASS[[:space:]]*$' "$s4" || true)
           echo "asset guard assertions: $guard_ok"
-          [ "$guard_ok" -ge 30 ] || problem "only $guard_ok asset guard assertions ran (expected at least 30)."
+          [ "$guard_ok" -ge 30 ] || problem "only $guard_ok asset guard assertions passed (expected at least 30)."
 
           # --- 5. concurrency evidence ------------------------------------------
           # Real result lines from the two-connection tests, not a skip notice.
