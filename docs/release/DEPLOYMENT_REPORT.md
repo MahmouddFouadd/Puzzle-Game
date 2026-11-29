@@ -14,7 +14,9 @@
 | SPA routing | deep links return 200 (verified on live `/admin`) |
 | Other workflows | `android-apk.yml` (debug, on `main` push), `android-release.yml` (manual, `main`), `cloudflare-pages-preview.yml` (manual, `feature/content-studio`), `cloudflare-pages-staging.yml` (manual, never `main`), `sql-tests.yml` |
 
-## 3. Why this release was NOT merged into `main` or published
+## 3. (Superseded 2026-11-29) Why this release was initially held back
+
+> Migrations `0035`–`0042` have since been applied and verified in production — see PRODUCTION_MIGRATION_REPORT.md. The hold below no longer applies.
 Merging into `main` deploys to production automatically. That would be unsafe now, for verified reasons:
 1. **The new frontend depends on migrations that production does not have.** The Detective Studio uploader writes to `detective-case-assets`; in production that bucket exists with hotfix policies requiring a permission no role holds, so every upload would fail until `0035`/`0041`/`0042` are applied. (Note: `main` itself already ships client code written for Package B — commit `7f1e472` "matching player UI" — while Package B is unapplied; that pre-existing mismatch is listed in KNOWN_ISSUES.md.)
 2. **Applying migrations needs database credentials and a backup.** This session has neither; PITR/backup tier is unconfirmed (H2). The project's own runbook forbids `supabase db push` and requires ordered, manual application with captured rollback artifacts.
