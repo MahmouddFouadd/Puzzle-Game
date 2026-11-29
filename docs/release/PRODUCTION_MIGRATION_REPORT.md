@@ -32,6 +32,8 @@ No `supabase db push`. No data rewritten. No secrets handled in this session (Ma
 | 0040 | 20261129163218 | 200 | `id = m.id` bug present before, absent after; composite key; callable by `authenticated` |
 | 0041 | 20261129163229 | 200 | admin read policy added; upload limited to `cases/<uuid>/<kind>/<file>` |
 | 0042 | 20261129163239 | 200 | upload policy uses `strpos(name, '..') = 0`; old regex gone |
+| 0043 | 20261129165840 | 200 | `get_detective_session_payload` gated again (evidence only when discovered, timeline by `reveal_evidence`, locked stages hidden, authz via `detective_session_version`); only object changed; hash identical to the replica version that passed for all 12 published cases (issue #26) |
+| 0044 | 20261129165956 | 200 | 6 covers + 24 scenes + 2 close-ups moved from `files.manuscdn.com` to self-hosted `media/detective/…` (files verified live 28/28 first); 0 external refs left; row counts unchanged |
 
 ## Post-migration production verification
 - Production catalog before→after changed **only** the intended objects (7 functions redefined, `detective_lock_session` added, unique constraint + index, 4 case-asset Storage policies).
@@ -44,3 +46,10 @@ No `supabase db push`. No data rewritten. No secrets handled in this session (Ma
 ## Rollback
 Forward-only. Each migration header contains its rollback SQL; before-images are in the session export
 (`rollback-artifacts.json`). Never delete the bucket row. Full restore: the owner's `pg_dump` archive.
+
+## Final verification after 0043 / 0044 (2026-11-29)
+- Migration history: 41 entries, no duplicate names; 0035–0044 each recorded exactly once.
+- Catalog vs a replica with 0035–0044 applied: identical except three rendering artifacts (two `pg_dump` parenthesisations, one whitespace).
+- Table ACLs (9 groups, 0 TRUNCATE) and function EXECUTE grants (175) identical to the replica; storage policies as intended.
+- 97/97 client RPCs OK; all 86 tables' row counts identical to the backup; 145 foreign keys, 0 orphans; 404 constraints validated.
+- The owner's `pg_dump` has **not** been restored by this session (no direct DB connectivity); the replica restore used the session's logical export.
