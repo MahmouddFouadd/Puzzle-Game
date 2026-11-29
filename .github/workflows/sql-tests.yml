@@ -4,7 +4,7 @@ name: SQL tests (PostgreSQL 16)
 #   1. supabase/tests/run_all.sh       -- drops/creates the test database, applies every
 #                                         migration and runs the 8 general suites.
 #   2. supabase/tests/run_detective.sh -- seeds the Detective case packs and runs the
-#                                         5 Detective suites on the SAME database.
+#                                         6 Detective suites on the SAME database.
 #   3. supabase/tests/run_migration_checks.sh -- a separate disposable database that asserts
 #                                         the migration privilege posture before any suite can
 #                                         re-grant privileges and mask it.
@@ -190,7 +190,7 @@ jobs:
           echo "asset_policies_exit=${rc}" >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"
 
-      - name: Stage 2 - Detective seeds and the 5 Detective suites on the same database
+      - name: Stage 2 - Detective seeds and the 6 Detective suites on the same database
         id: stage2
         shell: bash
         run: |
@@ -256,7 +256,7 @@ jobs:
             grep -qx "##### $suite" "$s1" || problem "general suite $suite did not run."
           done
           for suite in detective_case_packs detective_hybrid detective_room_307 detective_concurrency \
-                       detective_grading_contract; do
+                       detective_grading_contract detective_payload_gating; do
             grep -qx "##### $suite" "$s2" || problem "Detective suite $suite did not run."
           done
           grep -qx '##### detective asset policy checks passed' "$s3" \
