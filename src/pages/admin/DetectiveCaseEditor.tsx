@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getAdminCase, publishDetectiveCase } from '../../detective/api'
+import { CaseImageField } from '../../detective/CaseImageField'
 import { HotspotEditor, type EditorEvidence, type EditorScene } from '../../detective/HotspotEditor'
 import { supabase } from '../../lib/supabase'
 
 type Scene = EditorScene & { introduction: string | null; introduction_ar: string | null }
-const EVIDENCE_COLS = 'id,scene_id,evidence_key,internal_title,public_title,public_title_ar,public_description,public_description_ar,admin_explanation_ar,x,y,width,height,classification,importance'
+const EVIDENCE_COLS = 'id,scene_id,evidence_key,internal_title,public_title,public_title_ar,public_description,public_description_ar,admin_explanation_ar,x,y,width,height,classification,importance,zoom_image_path'
 
 export default function DetectiveCaseEditor() {
   const { id } = useParams<{ id: string }>()
+  const caseId = id ?? ''
   const [meta, setMeta] = useState<Awaited<ReturnType<typeof getAdminCase>> | null>(null)
   const [scenes, setScenes] = useState<Scene[]>([])
   const [evidence, setEvidence] = useState<EditorEvidence[]>([])
@@ -35,8 +37,24 @@ export default function DetectiveCaseEditor() {
   }, [id])
   useEffect(() => { void reload() }, [reload])
 
+  // Every image write goes through these persist callbacks, so the uploader updates the row first
+  // and only then lets the previous object be removed.
+  const persistCover = async (reference: string | null) => {
+    const r = await supabase.from('detective_cases').update({ cover_image_path: reference }).eq('id', caseId)
+    if (r.error) throw new Error(r.error.message)
+    await reload()
+  }
+  const persistSceneImage = (sceneId: string) => async (reference: string | null) => {
+    // image_path is NOT NULL; an empty string means "no image yet" and the publish validator refuses it.
+    const r = await supabase.from('detective_scenes').update({ image_path: reference ?? '' }).eq('id', sceneId)
+    if (r.error) throw new Error(r.error.message)
+    await reload()
+  }
+
   const addScene = async (event: FormEvent) => {
-    event.preventDefault(); if (!versionId || !sceneTitle.trim() || !sceneTitleAr.trim() || !sceneImage.trim()) return
+    event.preventDefault(); if (!versionId || !sceneTitle.trim() || !sceneTitleAr.trim()) return
+    if (!sceneImage.trim()) { setError('لازم ترفع صورة المشهد الأول. · Upload the scene image first.'); return }
+    setError('')
     const result = await supabase.from('detective_scenes').insert({ version_id: versionId, position: scenes.length + 1, title: sceneTitle.trim(), title_ar: sceneTitleAr.trim(), image_path: sceneImage.trim() })
     if (result.error) setError(result.error.message); else { setSceneTitle(''); setSceneTitleAr(''); setSceneImage(''); await reload() }
   }
@@ -69,6 +87,13 @@ export default function DetectiveCaseEditor() {
       )}
       {error && <p className="text-danger" role="alert">{error}</p>}
 
+      <section className="card space-y-3">
+        <h2 className="font-display text-2xl">🖼️ صورة الغلاف · Cover image</h2>
+        <CaseImageField ar caseId={caseId} kind="cover" disabled={!meta} label="غلاف القضية · Case cover"
+          hint="تظهر في كتالوج القضايا وفي صفحة القضية. · Shown in the catalog and on the case page."
+          value={meta?.case.cover_image_path ?? null} onPersist={persistCover} />
+      </section>
+
       <section className="card space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="me-2 font-display text-2xl">🗺️ محرر أماكن الأدلة</h2>
@@ -79,15 +104,26 @@ export default function DetectiveCaseEditor() {
             </button>
           ))}
         </div>
-        {scene ? <HotspotEditor key={scene.id} scene={scene} items={evidence.filter((e) => e.scene_id === scene.id)} published={published} onSaved={reload} />
-          : <p className="opacity-70">أضف مشهد بصورة الأول، وبعدين حدّد عليه الأدلة.</p>}
+        {scene ? (
+          <div className="space-y-4">
+            <CaseImageField ar caseId={caseId} kind="scene" compact
+              label={`صورة المشهد ${scene.position} · Scene ${scene.position} image`}
+              hint="استبدال الصورة بيحافظ على الأدلة ومربوطاتها لأنها محفوظة بنِسَب من الصورة. · Replacing keeps every clue: hotspots are stored as image percentages."
+              value={scene.image_path} onPersist={persistSceneImage(scene.id)} />
+            <HotspotEditor key={scene.id} caseId={caseId} scene={scene} items={evidence.filter((e) => e.scene_id === scene.id)} published={published} onSaved={reload} />
+          </div>
+        ) : <p className="opacity-70">أضف مشهد بصورة الأول، وبعدين حدّد عليه الأدلة.</p>}
       </section>
 
-      <form className="card grid gap-3 md:grid-cols-[1fr_1fr_1fr_auto]" onSubmit={(e) => void addScene(e)}>
-        <input className="input" value={sceneTitle} onChange={(e) => setSceneTitle(e.target.value)} placeholder="Scene title" required />
-        <input className="input" dir="rtl" value={sceneTitleAr} onChange={(e) => setSceneTitleAr(e.target.value)} placeholder="عنوان المشهد" required />
-        <input className="input" value={sceneImage} onChange={(e) => setSceneImage(e.target.value)} placeholder="Image path or URL" required />
-        <button className="btn-primary">Add scene</button>
+      <form className="card space-y-3" onSubmit={(e) => void addScene(e)}>
+        <h2 className="font-display text-2xl">➕ مشهد جديد · New scene</h2>
+        <div className="grid gap-3 md:grid-cols-2">
+          <input className="input" value={sceneTitle} onChange={(e) => setSceneTitle(e.target.value)} placeholder="Scene title (English)" required />
+          <input className="input" dir="rtl" value={sceneTitleAr} onChange={(e) => setSceneTitleAr(e.target.value)} placeholder="عنوان المشهد" required />
+        </div>
+        <CaseImageField ar caseId={caseId} kind="scene" required label="صورة المشهد · Scene image"
+          value={sceneImage || null} onPersist={async (reference) => { setSceneImage(reference ?? '') }} />
+        <button className="btn-primary" disabled={!sceneImage.trim()}>Add scene</button>
       </form>
     </div>
   )

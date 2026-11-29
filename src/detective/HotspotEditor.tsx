@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { CaseImageField } from './CaseImageField'
 import { fromPoints, hitTest, isUsable, moveRect, overlaps, resizeRect, toPercent, type Handle, type Pt, type Rect } from './hotspotGeometry'
 
 export type EditorScene = { id: string; position: number; title: string; title_ar: string; image_path: string }
 export type EditorEvidence = Rect & {
   id: string; scene_id: string; evidence_key: string; internal_title: string; public_title: string; public_title_ar: string
   public_description: string | null; public_description_ar: string | null; admin_explanation_ar: string | null
-  classification: string; importance: number
+  classification: string; importance: number; zoom_image_path?: string | null
 }
 type Draft = EditorEvidence & { isNew?: boolean; dirty?: boolean }
 type Drag = { kind: 'new' | 'move' | 'resize'; start: Pt; orig?: Rect; id?: string; handle?: Handle; current?: Rect }
@@ -18,7 +19,7 @@ const src = (p: string) => (p.startsWith('http') ? p : `/${p.replace(/^\//, '')}
 
 /** Visual hotspot editor: drag on the scene to draw a clue, drag a box to move it, drag a corner to resize it.
  *  Boxes are stored as image-relative percentages, so they stay accurate on every screen size and zoom level. */
-export function HotspotEditor({ scene, items, published, onSaved }: { scene: EditorScene; items: EditorEvidence[]; published: boolean; onSaved: () => Promise<void> | void }) {
+export function HotspotEditor({ caseId, scene, items, published, onSaved }: { caseId: string; scene: EditorScene; items: EditorEvidence[]; published: boolean; onSaved: () => Promise<void> | void }) {
   const [drafts, setDrafts] = useState<Draft[]>(items)
   const [selected, setSelected] = useState<string | null>(null)
   const [preview, setPreview] = useState(false)
@@ -162,6 +163,13 @@ export function HotspotEditor({ scene, items, published, onSaved }: { scene: Edi
               <label className="block text-sm">الأهمية<select className="input mt-1" value={sel.importance} onChange={(e) => patch(sel.id, { importance: Number(e.target.value) })}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{'★'.repeat(n)} {n >= 4 ? '(+10)' : '(+5)'}</option>)}</select></label>
             </div>
             <label className="block text-sm">Key<input className="input mt-1 font-mono text-xs" dir="ltr" value={sel.evidence_key} placeholder="auto" onChange={(e) => patch(sel.id, { evidence_key: e.target.value.replace(/[^a-z0-9_-]/gi, '') })} /></label>
+            {!sel.isNew && <CaseImageField ar compact caseId={caseId} kind="evidence" label="صورة مقرّبة للدليل · Clue close-up"
+              hint="اختياري: بتظهر في التقرير كصورة مكبّرة للدليل." value={sel.zoom_image_path ?? null}
+              onPersist={async (reference) => {
+                const r = await supabase.from('detective_evidence').update({ zoom_image_path: reference }).eq('id', sel.id)
+                if (r.error) throw new Error(r.error.message)
+                await onSaved()
+              }} />}
             <p className="text-xs opacity-60" dir="ltr">x {sel.x}% · y {sel.y}% · {sel.width}% × {sel.height}%</p>
             {msg && <p className={`text-sm ${msg.ok ? 'text-teal-300' : 'text-danger'}`} role="status">{msg.text}</p>}
             <div className="flex gap-2"><button className="btn-primary flex-1" disabled={busy || !sel.dirty}>{busy ? '…' : sel.isNew ? 'إضافة الدليل' : 'حفظ'}</button>

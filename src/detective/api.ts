@@ -69,7 +69,7 @@ export async function listAdminDetectiveCases(): Promise<DetectiveCase[]> {
 
 export async function getAdminCase(caseId: string) {
   const [c, versions] = await Promise.all([
-    supabase.from('detective_cases').select('id,slug,title,title_ar,description,description_ar,case_type,difficulty,age_min,age_max,status').eq('id', caseId).single(),
+    supabase.from('detective_cases').select('id,slug,title,title_ar,description,description_ar,case_type,difficulty,age_min,age_max,status,cover_image_path').eq('id', caseId).single(),
     supabase.from('detective_case_versions').select('id,version_number,status,created_at,published_at').eq('case_id', caseId).order('version_number', { ascending: false }).limit(20)
   ])
   if (c.error) throw new Error(c.error.message)

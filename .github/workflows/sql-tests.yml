@@ -8,6 +8,9 @@ name: SQL tests (PostgreSQL 16)
 #   3. supabase/tests/run_migration_checks.sh -- a separate disposable database that asserts
 #                                         the migration privilege posture before any suite can
 #                                         re-grant privileges and mask it.
+#   4. supabase/tests/run_asset_checks.sh -- a separate disposable database that switches roles
+#                                         so the Detective case-asset Storage RLS is enforced for
+#                                         an administrator, a player and an anonymous visitor.
 #
 # run_all.sh recreates the database, run_detective.sh never does, so both stages run in one
 # job against one database name (env.TEST_DB) and nothing drops it in between. No hosted
@@ -173,6 +176,20 @@ jobs:
           echo "migration_checks_exit=${rc}" >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"
 
+      - name: Detective case-asset Storage policies (RLS as admin, player and anonymous)
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/sql-test-logs/asset-policies.log"
+          mkdir -p "$(dirname "$log")"
+          rc=0
+          # Its own database (ci_assets): the suite switches roles so RLS is enforced, which needs
+          # Supabase's default storage.objects grants and must not disturb ci_test or ci_mig.
+          sh supabase/tests/run_asset_checks.sh ci_assets 2>&1 | tee "$log" || rc=$?
+          echo "asset_policies_exit=${rc}" | tee -a "$log"
+          echo "asset_policies_exit=${rc}" >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
       - name: Stage 2 - Detective seeds and the 5 Detective suites on the same database
         id: stage2
         shell: bash
@@ -192,10 +209,11 @@ jobs:
           set -euo pipefail
           s1="$RUNNER_TEMP/sql-test-logs/stage1-run_all.log"
           s2="$RUNNER_TEMP/sql-test-logs/stage2-run_detective.log"
+          s3="$RUNNER_TEMP/sql-test-logs/asset-policies.log"
           status=0
           problem() { echo "::error::$*"; status=1; }
 
-          for f in "$s1" "$s2"; do
+          for f in "$s1" "$s2" "$s3"; do
             [ -s "$f" ] || problem "expected a non-empty log at $f"
           done
 
@@ -218,7 +236,7 @@ jobs:
           [ "$denials" -ge 25 ] || problem "only $denials expected denials were exercised (expected at least 25)."
 
           # --- 2. failed assertions ----------------------------------------------
-          if grep -nE '(^|[[:space:]])FAIL([[:space:]]|$)' "$s1" "$s2"; then
+          if grep -nE '(^|[[:space:]])FAIL([[:space:]]|$)' "$s1" "$s2" "$s3"; then
             problem "an assertion printed FAIL (see lines above)."
           fi
 
@@ -241,6 +259,11 @@ jobs:
                        detective_grading_contract; do
             grep -qx "##### $suite" "$s2" || problem "Detective suite $suite did not run."
           done
+          grep -qx '##### detective asset policy checks passed' "$s3" \
+            || problem "the Detective asset Storage policy suite did not run."
+          asset_ok=$(grep -cE '^NOTICE:  ok' "$s3" || true)
+          echo "asset policy assertions: $asset_ok"
+          [ "$asset_ok" -ge 15 ] || problem "only $asset_ok asset policy assertions ran (expected at least 15)."
 
           # --- 5. concurrency evidence ------------------------------------------
           # Real result lines from the two-connection tests, not a skip notice.
@@ -283,6 +306,7 @@ jobs:
           # --- 7. stage exit codes ----------------------------------------------
           grep -q '^run_all_exit=0$' "$s1" || problem "stage 1 did not report exit 0."
           grep -q '^run_detective_exit=0$' "$s2" || problem "stage 2 did not report exit 0."
+          grep -q '^asset_policies_exit=0$' "$s3" || problem "stage 3 did not report exit 0."
 
           exit "$status"
 
