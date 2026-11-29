@@ -176,20 +176,13 @@ jobs:
           # lifecycle_and_security, rooms_lifecycle, game_engine and player_hosted_rooms run
           # with ON_ERROR_STOP off and provoke refusals on purpose, so psql prints a bare
           # "ERROR:  <code>" for each expected denial. Only the denials listed here are
-          # accepted; any other ERROR line fails the job. A new denial test must add its
-          # message to this expression.
-          #   `column "id" does not exist` is a known pre-existing defect: a room_members
-          #   update inside the join path references a column that does not exist. It is
-          #   tolerated here only so this workflow can gate the harness today; it is flagged
-          #   as a warning below and must be fixed in a separate change.
-          expected_errors='^(story_published|forbidden|not_in_room|captain_only|validation_failed|teams_disabled|team_not_found|team_full|story_in_use|select_image_first|pin_required|piece_taken|invalid_team_count|invalid_question|invalid_pin|image_taken|already_in_team|mappings_exist(:[0-9]+)?|new row violates row-level security policy for table "(teams|game_events)"|column "id" does not exist)$'
+          # accepted; any other ERROR line fails the job, including a statement that fails
+          # on a missing column or function. A new denial test must add its message here.
+          expected_errors='^(story_published|forbidden|not_in_room|captain_only|validation_failed|teams_disabled|team_not_found|team_full|story_in_use|select_image_first|pin_required|piece_taken|invalid_team_count|invalid_question|invalid_pin|image_taken|already_in_team|mappings_exist(:[0-9]+)?|new row violates row-level security policy for table "(teams|game_events)")$'
           unexpected=$(grep -h '^ERROR:' "$s1" "$s2" | sed -E 's/^ERROR:[[:space:]]+//' | grep -vE "$expected_errors" || true)
           if [ -n "$unexpected" ]; then
             printf '%s\n' "$unexpected"
             problem "an unexpected SQL ERROR was raised (not a known expected denial)."
-          fi
-          if grep -qh '^ERROR:  column "id" does not exist' "$s1" "$s2"; then
-            echo "::warning::rooms_lifecycle still triggers 'column \"id\" does not exist'; pre-existing defect, tracked separately."
           fi
           # The expected denials must actually have been exercised by the suites.
           denials=$(grep -c '^ERROR:' "$s1" || true)
