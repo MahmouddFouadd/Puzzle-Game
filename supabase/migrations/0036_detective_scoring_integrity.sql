@@ -29,6 +29,12 @@
 -- MULTIPLE_CHOICE / SUSPECT_SELECTION / CONTRADICTION_IDENTIFICATION / FINAL_CONCLUSION keep using
 -- {option_id}; TRUE_FALSE keeps {value}; EVIDENCE_RELATIONSHIP and SHORT_TEXT are unchanged.
 --
+--   5. (Phase 0.9) EVENT_ORDERING grading read `array_agg(...)` with a query-level `order by n`
+--      beside it -> 42803 "column t.n must appear in GROUP BY" for EVERY ordering answer, so an
+--      ordering question could never be answered. The ordinality now drives the aggregate
+--      (`array_agg(x order by n)`), and a non-array payload grades incorrect instead of raising, so
+--      malformed answers fail safely for all five structured types.
+--
 -- Additive/corrective only: no table, column, policy or signature changes. Every function keeps its grants.
 
 -- ---------- session-level serialisation helper ----------
@@ -215,28 +221,42 @@ begin
     v_correct := coalesce(p_answer->>'option_id', '') = v_q.answer_key->>'option_id';
     v_correct_option := v_q.answer_key->>'option_id';
   elsif v_q.question_type = 'MULTIPLE_SELECT' then
-    select coalesce(array_agg(lower(trim(x)) order by lower(trim(x))), '{}')
-      into v_list from jsonb_array_elements_text(coalesce(p_answer->'option_ids', '[]'::jsonb)) x;
-    select coalesce(array_agg(lower(trim(x)) order by lower(trim(x))), '{}')
-      into v_key from jsonb_array_elements_text(coalesce(v_q.answer_key->'option_ids', '[]'::jsonb)) x;
-    v_correct := array_length(v_key, 1) is not null and v_list = v_key;
-  elsif v_q.question_type = 'EVIDENCE_IDENTIFICATION' then
-    select coalesce(array_agg(lower(trim(x)) order by lower(trim(x))), '{}')
-      into v_list from jsonb_array_elements_text(coalesce(p_answer->'evidence_ids', '[]'::jsonb)) x;
-    select coalesce(array_agg(lower(trim(x)) order by lower(trim(x))), '{}')
-      into v_key from jsonb_array_elements_text(coalesce(v_q.answer_key->'evidence_ids', '[]'::jsonb)) x;
-    v_correct := array_length(v_key, 1) is not null and v_list = v_key;
-  elsif v_q.question_type = 'EVENT_ORDERING' then
-    select coalesce(array_agg(lower(trim(x))), '{}')
-      into v_list from jsonb_array_elements_text(coalesce(p_answer->'order', '[]'::jsonb)) with ordinality t(x, n) order by n;
-    if jsonb_typeof(v_q.answer_key) = 'array' then
-      select coalesce(array_agg(lower(trim(x))), '{}')
-        into v_key from jsonb_array_elements_text(v_q.answer_key) with ordinality t(x, n) order by n;
-    else
-      select coalesce(array_agg(lower(trim(x))), '{}')
-        into v_key from jsonb_array_elements_text(coalesce(v_q.answer_key->'order', '[]'::jsonb)) with ordinality t(x, n) order by n;
+    -- A non-array is a malformed answer, not an error: grade it incorrect.
+    if jsonb_typeof(p_answer->'option_ids') = 'array' then
+      select array_agg(lower(trim(x)) order by lower(trim(x)))
+        into v_list from jsonb_array_elements_text(p_answer->'option_ids') x;
     end if;
-    v_correct := array_length(v_key, 1) is not null and v_list = v_key;
+    if jsonb_typeof(v_q.answer_key->'option_ids') = 'array' then
+      select array_agg(lower(trim(x)) order by lower(trim(x)))
+        into v_key from jsonb_array_elements_text(v_q.answer_key->'option_ids') x;
+    end if;
+    v_correct := v_list is not null and v_key is not null and v_list = v_key;
+  elsif v_q.question_type = 'EVIDENCE_IDENTIFICATION' then
+    if jsonb_typeof(p_answer->'evidence_ids') = 'array' then
+      select array_agg(lower(trim(x)) order by lower(trim(x)))
+        into v_list from jsonb_array_elements_text(p_answer->'evidence_ids') x;
+    end if;
+    if jsonb_typeof(v_q.answer_key->'evidence_ids') = 'array' then
+      select array_agg(lower(trim(x)) order by lower(trim(x)))
+        into v_key from jsonb_array_elements_text(v_q.answer_key->'evidence_ids') x;
+    end if;
+    v_correct := v_list is not null and v_key is not null and v_list = v_key;
+  elsif v_q.question_type = 'EVENT_ORDERING' then
+    -- Position IS the answer here, so the ordinality must drive array_agg
+    -- (`array_agg(... order by n)`). A trailing query-level `order by n` is
+    -- invalid next to an aggregate and raised 42803 for every ordering answer.
+    if jsonb_typeof(p_answer->'order') = 'array' then
+      select array_agg(lower(trim(x)) order by n)
+        into v_list from jsonb_array_elements_text(p_answer->'order') with ordinality t(x, n);
+    end if;
+    if jsonb_typeof(v_q.answer_key) = 'array' then
+      select array_agg(lower(trim(x)) order by n)
+        into v_key from jsonb_array_elements_text(v_q.answer_key) with ordinality t(x, n);
+    elsif jsonb_typeof(v_q.answer_key->'order') = 'array' then
+      select array_agg(lower(trim(x)) order by n)
+        into v_key from jsonb_array_elements_text(v_q.answer_key->'order') with ordinality t(x, n);
+    end if;
+    v_correct := v_list is not null and v_key is not null and v_list = v_key;
   elsif v_q.question_type = 'EVIDENCE_COMPARISON' then
     select coalesce(array_agg(lower(trim(x)) order by lower(trim(x))), '{}')
       into v_list from jsonb_array_elements_text(jsonb_build_array(coalesce(p_answer->>'a', ''), coalesce(p_answer->>'b', ''))) x
@@ -244,7 +264,7 @@ begin
     select coalesce(array_agg(lower(trim(x)) order by lower(trim(x))), '{}')
       into v_key from jsonb_array_elements_text(jsonb_build_array(coalesce(v_q.answer_key->>'a', ''), coalesce(v_q.answer_key->>'b', ''))) x
       where trim(x) <> '';
-    v_correct := array_length(v_key, 1) = 2 and v_list = v_key;
+    v_correct := coalesce(array_length(v_key, 1) = 2 and v_list = v_key, false);
   elsif v_q.question_type = 'CONFIDENCE' then
     v_correct := coalesce(p_answer->>'value', '') = coalesce(v_q.answer_key->>'value', '')
                  and coalesce(v_q.answer_key->>'value', '') <> '';

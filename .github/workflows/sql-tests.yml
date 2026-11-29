@@ -4,7 +4,10 @@ name: SQL tests (PostgreSQL 16)
 #   1. supabase/tests/run_all.sh       -- drops/creates the test database, applies every
 #                                         migration and runs the 8 general suites.
 #   2. supabase/tests/run_detective.sh -- seeds the Detective case packs and runs the
-#                                         4 Detective suites on the SAME database.
+#                                         5 Detective suites on the SAME database.
+#   3. supabase/tests/run_migration_checks.sh -- a separate disposable database that asserts
+#                                         the migration privilege posture before any suite can
+#                                         re-grant privileges and mask it.
 #
 # run_all.sh recreates the database, run_detective.sh never does, so both stages run in one
 # job against one database name (env.TEST_DB) and nothing drops it in between. No hosted
@@ -156,7 +159,21 @@ jobs:
           fi
           echo "dblink second connection to $TEST_DB works."
 
-      - name: Stage 2 - Detective seeds and the 4 Detective suites on the same database
+      - name: Migration privilege assertions on an isolated database
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/sql-test-logs/migration-checks.log"
+          mkdir -p "$(dirname "$log")"
+          rc=0
+          # Its own database (ci_mig): the behavioural suites grant ALL privileges in their
+          # setup, which re-grants TRUNCATE and would hide what 0039 actually did.
+          sh supabase/tests/run_migration_checks.sh ci_mig 2>&1 | tee "$log" || rc=$?
+          echo "migration_checks_exit=${rc}" | tee -a "$log"
+          echo "migration_checks_exit=${rc}" >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+      - name: Stage 2 - Detective seeds and the 5 Detective suites on the same database
         id: stage2
         shell: bash
         run: |
@@ -220,7 +237,8 @@ jobs:
                        player_hosted_rooms voice_chat_policies; do
             grep -qx "##### $suite" "$s1" || problem "general suite $suite did not run."
           done
-          for suite in detective_case_packs detective_hybrid detective_room_307 detective_concurrency; do
+          for suite in detective_case_packs detective_hybrid detective_room_307 detective_concurrency \
+                       detective_grading_contract; do
             grep -qx "##### $suite" "$s2" || problem "Detective suite $suite did not run."
           done
 
