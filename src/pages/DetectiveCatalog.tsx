@@ -4,17 +4,30 @@ import { useI18n } from '../lib/i18n'
 import { detectiveError, listDetectiveCases, type DetectiveCase } from '../detective/api'
 import { DetectiveArt } from '../components/GameArt'
 import { TabBar } from '../components/ArcadeChrome'
+import { immediateDetectiveImageUrl, resolveDetectiveImageUrl } from '../detective/imageUrl'
 
 export const CATEGORY_LABEL: Record<string, [string, string]> = {
   MYSTERY: ['غموض', 'Mystery'], MISSING_OBJECT: ['شيء مفقود', 'Missing object'], UNUSUAL_INCIDENT: ['حادثة غريبة', 'Unusual incident'],
   HISTORICAL: ['لغز تاريخي', 'Historical'], LOGIC: ['تحقيق منطقي', 'Logic'], EDUCATIONAL: ['لغز تعليمي', 'Educational']
 }
-export const imageUrl = (p: string | null | undefined) => (!p ? '' : p.startsWith('http') ? p : `/${p.replace(/^\//, '')}`)
+export const imageUrl = immediateDetectiveImageUrl
 export function DetectiveImage({ src, alt, className = '' }: { src?: string | null; alt: string; className?: string }) {
   const [failed, setFailed] = useState(!src)
-  useEffect(() => { setFailed(!src) }, [src])
-  if (failed) return <div className={`grid place-items-center bg-[#0d1626] ${className}`} role="img" aria-label={alt}><DetectiveArt className="h-24 w-24 opacity-80" /></div>
-  return <img src={imageUrl(src)} alt={alt} loading="lazy" className={className} onError={() => setFailed(true)} />
+  const [resolvedSrc, setResolvedSrc] = useState('')
+  useEffect(() => {
+    let active = true
+    setFailed(!src)
+    setResolvedSrc('')
+    if (!src) return () => { active = false }
+    void resolveDetectiveImageUrl(src).then((url) => {
+      if (active) setResolvedSrc(url)
+    }).catch(() => {
+      if (active) setFailed(true)
+    })
+    return () => { active = false }
+  }, [src])
+  if (failed || !resolvedSrc) return <div className={`grid place-items-center bg-[#0d1626] ${className}`} role="img" aria-label={alt}><DetectiveArt className="h-24 w-24 opacity-80" /></div>
+  return <img src={resolvedSrc} alt={alt} loading="lazy" className={className} onError={() => setFailed(true)} />
 }
 export const Stars = ({ n }: { n: number }) => <span aria-label={`${n}/5`} className="tracking-tight text-[#f5c46b]">{'★'.repeat(n)}<span className="text-white/20">{'★'.repeat(Math.max(0, 5 - n))}</span></span>
 

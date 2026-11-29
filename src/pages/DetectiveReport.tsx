@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { safeNav } from '../lib/safePath'
 import { useI18n } from '../lib/i18n'
 import { detectiveError, detectiveReport, startDetectiveSession, type DetectiveReport } from '../detective/api'
 import { SceneViewer } from '../detective/SceneViewer'
 import { RELATIONS } from '../detective/Board'
-import { imageUrl } from './DetectiveCatalog'
+import { immediateDetectiveImageUrl, resolveDetectiveImageUrl } from '../detective/imageUrl'
 import { ResolutionPanel } from '../detective/hybrid/ResolutionPanel'
 
 function CountUp({ to }: { to: number }) {
@@ -33,6 +33,25 @@ export default function DetectiveReportPage() {
   useEffect(() => { if (sessionId) detectiveReport(sessionId).then(setR).catch((e) => setError(detectiveError(e, ar))) }, [sessionId, ar])
   useEffect(() => { const id = window.setTimeout(() => setRevealed(true), 900); return () => window.clearTimeout(id) }, [r])
   const evTitle = useMemo(() => new Map((r?.evidence ?? []).map((e) => [e.id, ar ? e.title_ar : e.title])), [r, ar])
+  const imageReferences = useMemo(() => Array.from(new Set((r?.scenes ?? []).map((scene) => scene.image_path)
+    .filter((reference): reference is string => Boolean(reference)))).sort(), [r])
+  const imageReferencesKey = JSON.stringify(imageReferences)
+  const [resolvedImageUrls, setResolvedImageUrls] = useState<Record<string, string>>({})
+  useEffect(() => {
+    let active = true
+    setResolvedImageUrls({})
+    void Promise.all(imageReferences.map(async (reference) => {
+      try { return [reference, await resolveDetectiveImageUrl(reference)] as const }
+      catch { return [reference, ''] as const }
+    })).then((entries) => {
+      if (active) setResolvedImageUrls(Object.fromEntries(entries))
+    })
+    return () => { active = false }
+  }, [imageReferencesKey])
+  const imageUrl = useCallback((reference: string | null | undefined) => {
+    if (!reference) return ''
+    return resolvedImageUrls[reference] ?? immediateDetectiveImageUrl(reference)
+  }, [resolvedImageUrls])
 
   if (!r) return <main className="det grid place-items-center p-6"><div className="det-panel space-y-3 text-center">
     {error ? <><p role="alert">{error}</p><Link className="det-btn" to={sessionId ? `/detective/session/${sessionId}` : '/detective'}>{ar ? 'ارجع للتحقيق' : 'Back to the investigation'}</Link></> : <p role="status">{ar ? 'بنكتب تقرير التحقيق…' : 'Writing the investigation report…'}</p>}
