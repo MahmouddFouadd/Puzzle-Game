@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { safeNav } from '../lib/safePath'
 import { useI18n } from '../lib/i18n'
 import { detectiveError, detectiveReport, startDetectiveSession, type DetectiveReport } from '../detective/api'
 import { SceneViewer } from '../detective/SceneViewer'
@@ -56,7 +57,7 @@ export default function DetectiveReportPage() {
     if ('from' in a) return `${evTitle.get(String(a.from)) ?? '?'} — ${(RELATIONS as Record<string, { ar: string; en: string }>)[String(a.relation)]?.[ar ? 'ar' : 'en'] ?? a.relation} — ${evTitle.get(String(a.to)) ?? '?'}`
     return String(a.text ?? a.answer ?? '—')
   }
-  const playAgain = async () => { setBusy(true); try { nav(`/detective/session/${await startDetectiveSession(r.case.id)}`) } catch (e) { setError(detectiveError(e, ar)); setBusy(false) } }
+  const playAgain = async () => { setBusy(true); try { safeNav(nav, `/detective/session/${await startDetectiveSession(r.case.id)}`) } catch (e) { setError(detectiveError(e, ar)); setBusy(false) } }
 
   return (
     <main className="det">

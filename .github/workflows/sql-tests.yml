@@ -1,0 +1,330 @@
+name: SQL tests (PostgreSQL 16)
+
+# Runs the two official SQL stages against a disposable PostgreSQL 16 database:
+#   1. supabase/tests/run_all.sh       -- drops/creates the test database, applies every
+#                                         migration and runs the 8 general suites.
+#   2. supabase/tests/run_detective.sh -- seeds the Detective case packs and runs the
+#                                         5 Detective suites on the SAME database.
+#   3. supabase/tests/run_migration_checks.sh -- a separate disposable database that asserts
+#                                         the migration privilege posture before any suite can
+#                                         re-grant privileges and mask it.
+#   4. supabase/tests/run_asset_checks.sh -- a separate disposable database that switches roles
+#                                         so the Detective case-asset Storage RLS is enforced for
+#                                         an administrator, a player and an anonymous visitor.
+#
+# run_all.sh recreates the database, run_detective.sh never does, so both stages run in one
+# job against one database name (env.TEST_DB) and nothing drops it in between. No hosted
+# Supabase project, production database or repository secret is involved: the only
+# credential is a throwaway role that lives inside the job's ephemeral service container.
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sql-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Connection used by the job steps and by both SQL stages. The service container below
+  # starts with the same role and password. The value is a test-only constant for a
+  # container that is destroyed with the job; it is not a secret of any environment.
+  PGHOST: 127.0.0.1
+  PGPORT: "5432"
+  PGUSER: ci_sql
+  PGPASSWORD: ci_sql_test_only
+  PGDATABASE: postgres
+  # Dedicated test-only database: created by stage 1, reused read/write by stage 2.
+  TEST_DB: ci_test
+
+jobs:
+  sql-tests:
+    name: Migrations + SQL suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_USER: ci_sql
+          POSTGRES_PASSWORD: ci_sql_test_only
+          # The concurrency suites open extra connections from inside the server through
+          # dblink and their connection string carries no password. libpq running in a
+          # backend can only fall back to PGPASSWORD from the postmaster environment or to
+          # a passfile, and the container provides neither reliably (the image trusts only
+          # its own loopback, so the backend's connection to its container IP is refused
+          # with "fe_sendauth: no password supplied"). This container exists for a single
+          # job, holds only the throwaway ci_sql role and the ci_test database, and is
+          # destroyed with the job, so it trusts its own network instead.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_sql -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+          --health-start-period 10s
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Ensure a PostgreSQL client is available
+        run: |
+          set -euo pipefail
+          if ! command -v psql >/dev/null 2>&1; then
+            echo "psql is missing; installing the PostgreSQL 16 client."
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq postgresql-client-16
+          fi
+          echo "client: $(psql --version)"
+
+      - name: Wait for the PostgreSQL service to become healthy
+        run: |
+          set -euo pipefail
+          ready=0
+          for _ in $(seq 1 30); do
+            if pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d postgres; then ready=1; break; fi
+            sleep 2
+          done
+          if [ "$ready" != "1" ]; then
+            echo "::error::The PostgreSQL service container never accepted connections."
+            exit 1
+          fi
+          # The job must exercise PostgreSQL 16, the version documented for this project.
+          server_version=$(psql -tAqc "show server_version")
+          echo "server: $server_version"
+          case "$server_version" in
+            16.*) ;;
+            *) echo "::error::Expected a PostgreSQL 16 server, got $server_version."; exit 1 ;;
+          esac
+
+      - name: Stage 1 - clean database, migrations and the 8 general suites
+        id: stage1
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/sql-test-logs/stage1-run_all.log"
+          mkdir -p "$(dirname "$log")"
+          rc=0
+          # pipefail keeps run_all.sh's own exit status; tee keeps the complete output.
+          sh supabase/tests/run_all.sh "$TEST_DB" 2>&1 | tee "$log" || rc=$?
+          echo "run_all_exit=${rc}" | tee -a "$log"
+          echo "run_all_exit=${rc}" >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+      - name: Verify required extensions and dblink connectivity from the server
+        run: |
+          set -euo pipefail
+          # pgcrypto is created by the migrations, dblink by the concurrency suites; both
+          # ship with the official image's contrib modules.
+          available=$(psql -v ON_ERROR_STOP=1 -d "$TEST_DB" -tAc \
+            "select count(*) from pg_available_extensions where name in ('pgcrypto','dblink')")
+          if [ "$available" != "2" ]; then
+            echo "::error::pgcrypto and dblink must both be installable (found $available of 2)."
+            exit 1
+          fi
+          # Stage 1 must have left the migrated schema in the test database for stage 2.
+          tables=$(psql -v ON_ERROR_STOP=1 -d "$TEST_DB" -tAc \
+            "select count(*) from information_schema.tables where table_schema = 'public'")
+          echo "$TEST_DB holds $tables public tables after stage 1 (not recreated for stage 2)."
+          if [ "$tables" -lt 20 ]; then
+            echo "::error::Stage 1 left only $tables tables in $TEST_DB; migrations did not apply."
+            exit 1
+          fi
+          # dblink opens its connections from inside the server, without a password in the
+          # connection string, so prove that exact path here in a throwaway database and
+          # leave $TEST_DB untouched for stage 2 (creating dblink there would add a NOTICE).
+          # The connection is built the same way detective_concurrency.sql builds it, so a
+          # backend that cannot reach the database fails here instead of inside a suite.
+          psql -v ON_ERROR_STOP=1 -d postgres -c "drop database if exists ci_dblink_probe" \
+                                               -c "create database ci_dblink_probe"
+          psql -v ON_ERROR_STOP=1 -d ci_dblink_probe -c "create extension dblink"
+          probe=$(psql -v ON_ERROR_STOP=1 -d ci_dblink_probe -tAc "
+            select * from dblink(
+              format('dbname=%s port=%s host=%s user=%s', '$TEST_DB', inet_server_port(),
+                     coalesce(host(inet_server_addr()), '/tmp'), current_user),
+              'select 42') as t(i int)")
+          psql -v ON_ERROR_STOP=1 -d postgres -c "drop database ci_dblink_probe"
+          if [ "$probe" != "42" ]; then
+            echo "::error::dblink could not open a second connection to $TEST_DB (got '$probe')."
+            exit 1
+          fi
+          echo "dblink second connection to $TEST_DB works."
+
+      - name: Migration privilege assertions on an isolated database
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/sql-test-logs/migration-checks.log"
+          mkdir -p "$(dirname "$log")"
+          rc=0
+          # Its own database (ci_mig): the behavioural suites grant ALL privileges in their
+          # setup, which re-grants TRUNCATE and would hide what 0039 actually did.
+          sh supabase/tests/run_migration_checks.sh ci_mig 2>&1 | tee "$log" || rc=$?
+          echo "migration_checks_exit=${rc}" | tee -a "$log"
+          echo "migration_checks_exit=${rc}" >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+      - name: Detective case-asset Storage policies (RLS as admin, player and anonymous)
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/sql-test-logs/asset-policies.log"
+          mkdir -p "$(dirname "$log")"
+          rc=0
+          # Its own database (ci_assets): the suite switches roles so RLS is enforced, which needs
+          # Supabase's default storage.objects grants and must not disturb ci_test or ci_mig.
+          sh supabase/tests/run_asset_checks.sh ci_assets 2>&1 | tee "$log" || rc=$?
+          echo "asset_policies_exit=${rc}" | tee -a "$log"
+          echo "asset_policies_exit=${rc}" >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+      - name: Stage 2 - Detective seeds and the 5 Detective suites on the same database
+        id: stage2
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/sql-test-logs/stage2-run_detective.log"
+          mkdir -p "$(dirname "$log")"
+          rc=0
+          sh supabase/tests/run_detective.sh "$TEST_DB" 2>&1 | tee "$log" || rc=$?
+          echo "run_detective_exit=${rc}" | tee -a "$log"
+          echo "run_detective_exit=${rc}" >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+      - name: Audit the logs for errors, failed assertions, skips and missing coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          s1="$RUNNER_TEMP/sql-test-logs/stage1-run_all.log"
+          s2="$RUNNER_TEMP/sql-test-logs/stage2-run_detective.log"
+          s3="$RUNNER_TEMP/sql-test-logs/asset-policies.log"
+          status=0
+          problem() { echo "::error::$*"; status=1; }
+
+          for f in "$s1" "$s2" "$s3"; do
+            [ -s "$f" ] || problem "expected a non-empty log at $f"
+          done
+
+          # --- 1. database errors ------------------------------------------------
+          # lifecycle_and_security, rooms_lifecycle, game_engine and player_hosted_rooms run
+          # with ON_ERROR_STOP off and provoke refusals on purpose, so psql prints a bare
+          # "ERROR:  <code>" for each expected denial. Only the denials listed here are
+          # accepted; any other ERROR line fails the job, including a statement that fails
+          # on a missing column or function. A new denial test must add its message here.
+          expected_errors='^(story_published|forbidden|not_in_room|captain_only|validation_failed|teams_disabled|team_not_found|team_full|story_in_use|select_image_first|pin_required|piece_taken|invalid_team_count|invalid_question|invalid_pin|image_taken|already_in_team|mappings_exist(:[0-9]+)?|new row violates row-level security policy for table "(teams|game_events)")$'
+          unexpected=$(grep -h '^ERROR:' "$s1" "$s2" | sed -E 's/^ERROR:[[:space:]]+//' | grep -vE "$expected_errors" || true)
+          if [ -n "$unexpected" ]; then
+            printf '%s\n' "$unexpected"
+            problem "an unexpected SQL ERROR was raised (not a known expected denial)."
+          fi
+          # The expected denials must actually have been exercised by the suites.
+          denials=$(grep -c '^ERROR:' "$s1" || true)
+          echo "expected denial errors: $denials"
+          echo "expected_denials=$denials" >> "$GITHUB_STEP_SUMMARY"
+          [ "$denials" -ge 25 ] || problem "only $denials expected denials were exercised (expected at least 25)."
+
+          # --- 2. failed assertions ----------------------------------------------
+          if grep -nE '(^|[[:space:]])FAIL([[:space:]]|$)' "$s1" "$s2" "$s3"; then
+            problem "an assertion printed FAIL (see lines above)."
+          fi
+
+          # --- 3. skips ----------------------------------------------------------
+          # Skips show up as the migration policy guards ("... not present: ... skipped"),
+          # the Realtime policy notices, or the Detective concurrency guards
+          # ("PASS ... (skipped)"). Plain "skipping" lines from idempotent
+          # "drop ... if exists" migrations are normal and are not skips.
+          if grep -nE 'not present:|\(skipped\)|(policies|policy) skipped' "$s1" "$s2"; then
+            problem "a suite, migration step or Realtime policy check reported a skip."
+          fi
+
+          # --- 4. suite coverage -------------------------------------------------
+          for suite in lifecycle_and_security rules_overrides rules_frozen_when_published \
+                       rooms_lifecycle game_engine content_import_security \
+                       player_hosted_rooms voice_chat_policies; do
+            grep -qx "##### $suite" "$s1" || problem "general suite $suite did not run."
+          done
+          for suite in detective_case_packs detective_hybrid detective_room_307 detective_concurrency \
+                       detective_grading_contract; do
+            grep -qx "##### $suite" "$s2" || problem "Detective suite $suite did not run."
+          done
+          grep -qx '##### detective asset policy checks passed' "$s3" \
+            || problem "the Detective asset Storage policy suite did not run."
+          asset_ok=$(grep -cE '^NOTICE:  ok' "$s3" || true)
+          echo "asset policy assertions: $asset_ok"
+          [ "$asset_ok" -ge 15 ] || problem "only $asset_ok asset policy assertions ran (expected at least 15)."
+
+          # --- 5. concurrency evidence ------------------------------------------
+          # Real result lines from the two-connection tests, not a skip notice.
+          while IFS= read -r line; do
+            grep -qF "$line" "$s2" || problem "missing concurrency evidence: $line"
+          done <<'EXPECTED'
+          PASS detective concurrency (overlapping discovery, overlapping answer, key replay)
+          PASS overlapping discovery is scored once
+          PASS overlapping answer is scored once
+          PASS repeated key replays the original submission
+          PASS idempotency-key concurrency (simultaneous same-key, payload change, cross-user reuse, retry)
+          PASS simultaneous same-key retry: 1 submission, 1 score event, duplicate replay (no 23505)
+          PASS same key with a different payload is refused (idempotency_conflict)
+          PASS a teammate cannot replay another user's idempotency key (idempotency_conflict)
+          PASS shared session keeps one answer and one score event
+          PASS retry after success replays the stored submission and scores nothing
+          EXPECTED
+
+          if [ "$(psql -v ON_ERROR_STOP=1 -d "$TEST_DB" -tAc \
+                "select count(*) from pg_extension where extname = 'dblink'")" != "1" ]; then
+            problem "dblink is not installed in $TEST_DB: the concurrency suites never connected."
+          fi
+
+          # --- 6. assertion counts ----------------------------------------------
+          general_ok=$(grep -cE '^[[:space:]]*ok[[:space:]]' "$s1" || true)
+          general_pass=$(grep -cE 'PASS[[:space:]]' "$s1" || true)
+          detective_ok=$(grep -cE '^NOTICE:  ok[[:space:]]' "$s2" || true)
+          detective_pass=$(grep -cE 'PASS[[:space:]]' "$s2" || true)
+          general=$((general_ok + general_pass))
+          detective=$((detective_ok + detective_pass))
+          echo "stage 1 assertions: $general (ok=$general_ok, PASS=$general_pass)"
+          echo "stage 2 assertions: $detective (ok=$detective_ok, PASS=$detective_pass)"
+          {
+            echo "stage1_assertions=$general"
+            echo "stage2_assertions=$detective"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$general" -ge 130 ] || problem "only $general stage 1 assertions ran (expected at least 130)."
+          [ "$detective" -ge 28 ] || problem "only $detective stage 2 assertions ran (expected at least 28)."
+
+          # --- 7. stage exit codes ----------------------------------------------
+          grep -q '^run_all_exit=0$' "$s1" || problem "stage 1 did not report exit 0."
+          grep -q '^run_detective_exit=0$' "$s2" || problem "stage 2 did not report exit 0."
+          grep -q '^asset_policies_exit=0$' "$s3" || problem "stage 3 did not report exit 0."
+
+          exit "$status"
+
+      - name: Redact the test password from the logs
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/sql-test-logs"
+          [ -d "$dir" ] || exit 0
+          find "$dir" -type f -name '*.log' -exec sed -i "s|${PGPASSWORD}|***|g" {} +
+
+      - name: Upload SQL logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sql-test-logs
+          path: ${{ runner.temp }}/sql-test-logs/
+          if-no-files-found: warn
+          retention-days: 7
+          include-hidden-files: false

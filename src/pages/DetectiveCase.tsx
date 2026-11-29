@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { safeNav } from '../lib/safePath'
 import { useI18n } from '../lib/i18n'
 import { useAuth } from '../auth/AuthProvider'
 import { createParty, detectiveError, listDetectiveCases, startDetectiveSession, type DetectiveCase, type PartyMode } from '../detective/api'
@@ -29,7 +30,7 @@ export default function DetectiveCasePreview() {
         if (err) throw new Error(err)
         try { localStorage.setItem('playerName', name.trim()) } catch { /* ignore */ }
       }
-      nav(`/detective/session/${await startDetectiveSession(c.id)}`)
+      safeNav(nav, `/detective/session/${await startDetectiveSession(c.id)}`)
     } catch (e) { setError(detectiveError(e, ar)); setBusy(false) }
   }
 
@@ -46,7 +47,7 @@ export default function DetectiveCasePreview() {
       const nick = (name.trim() || (() => { try { return localStorage.getItem('playerName') } catch { return '' } })() || (ar ? 'محقق' : 'Detective')).slice(0, 30)
       const avatar = (() => { try { return localStorage.getItem('bakasaAvatar') || 'owl' } catch { return 'owl' } })()
       const r = await createParty(c.id, mode, nick, avatar)
-      nav(`/detective/party/${r.party_id}`)
+      safeNav(nav, `/detective/party/${r.party_id}`)
     } catch (e) { setError(detectiveError(e, ar)); setBusy(false) }
   }
 

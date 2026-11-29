@@ -1,5 +1,62 @@
 node_modules
 dist
+dist-*
+build
+coverage
+.vite
+.cache
+*.tsbuildinfo
+
+# Environment files — never commit real values. .env.example stays tracked.
 .env
+.env.*
+!.env.example
 .env.local
+.env.*.local
+.env.production
+.env.staging
+
+# Android signing material and local credentials
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+key.properties
+credentials.json
+secrets.json
+android/key.properties
+android/local.properties
+android/.signing/
+android/app/*.jks
+android/app/*.keystore
+android/app/*.p12
+android/app/*.pfx
+
+# Android build output and generated artifacts
+android/app/build/
+android/build/
+android/.gradle/
+android/capacitor-cordova-android-plugins/
+*.apk
+*.aab
+*.aab.*
+*.ap_
+*.idsig
+
+# Local verification harness, backups and archives (never commit)
+.verify-tools/
+backup/
+project.zip
+*.bundle
+*.tar.gz
+pgdata/
+*.dump
+*.sql.gz
+*.dump.gz
+
+# OS / editor noise
 .claude/worktrees/
+.DS_Store
+Thumbs.db
+*.swp

@@ -1,6 +1,7 @@
 import { shareUrl } from '../lib/publicUrl'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { safeNav } from '../lib/safePath'
 import { useI18n } from '../lib/i18n'
 import { detectiveError, joinParty, partyLeave, partyReady, partyStart, partyState, type PartyState } from '../detective/api'
 import { Avatar, AvatarPicker, randomAvatar } from '../bakasa/ui'
@@ -57,7 +58,7 @@ export default function DetectiveParty() {
   const { s, error, reload } = usePartyState(partyId)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
-  useEffect(() => { if (s?.party.status === 'PLAYING' && s.my_session) nav(`/detective/session/${s.my_session}`, { replace: true }) }, [s, nav])
+  useEffect(() => { if (s?.party.status === 'PLAYING' && s.my_session) safeNav(nav, `/detective/session/${s.my_session}`, { replace: true }) }, [s, nav])
   const run = async (fn: () => Promise<unknown>) => { setBusy(true); setMsg(null); try { await fn(); await reload() } catch (e) { setMsg(detectiveError(e, ar)) } setBusy(false) }
 
   if (!s) return <main className="det grid place-items-center p-6"><div className="det-panel space-y-3 text-center">
@@ -92,7 +93,7 @@ export default function DetectiveParty() {
           {blocker && <p className="text-center text-sm text-[#9fb0c4]" role="status">⏳ {blocker}</p>}
           <button type="button" className="det-btn w-full text-lg" disabled={busy || !!blocker} onClick={() => void run(() => partyStart(s.party.id))}>🔍 {ar ? 'ابدأوا التحقيق' : 'Start the investigation'}</button></div>)
           : me && <button type="button" className={me.is_ready ? 'det-btn-ghost w-full' : 'det-btn w-full'} disabled={busy} onClick={() => void run(() => partyReady(s.party.id, !me.is_ready))}>{me.is_ready ? (ar ? 'مش جاهز لسه' : 'Not ready') : (ar ? 'أنا جاهز ✓' : "I'm ready ✓")}</button>}
-        <button type="button" className="mx-auto block text-sm text-[#ff8a8d] underline" onClick={() => void run(async () => { await partyLeave(s.party.id); nav('/detective') })}>{ar ? 'اخرج من الغرفة' : 'Leave the room'}</button>
+        <button type="button" className="mx-auto block text-sm text-[#ff8a8d] underline" onClick={() => void run(async () => { await partyLeave(s.party.id); safeNav(nav, '/detective') })}>{ar ? 'اخرج من الغرفة' : 'Leave the room'}</button>
       </>}
       {s.party.status === 'PLAYING' && !s.my_session && <p className="det-panel" role="status">{ar ? 'بنجهّز ملفك…' : 'Preparing your file…'}</p>}
       {s.party.status === 'FINISHED' && <>
@@ -120,7 +121,7 @@ export function DetectiveJoin() {
     try {
       const r = await joinParty(normalized, name.trim(), avatar)
       try { localStorage.setItem('playerName', name.trim()); localStorage.setItem('bakasaAvatar', avatar) } catch { /* ignore */ }
-      if (r.status === 'joined' && r.party_id) { nav(`/detective/party/${r.party_id}`, { replace: true }); return }
+      if (r.status === 'joined' && r.party_id) { safeNav(nav, `/detective/party/${r.party_id}`, { replace: true }); return }
       setError(r.status === 'full' ? (ar ? 'الغرفة كاملة.' : 'The room is full.') : (ar ? 'الكود ده مش موجود أو التحقيق خلص.' : 'Code not found or the investigation ended.'))
     } catch (err) { setError(detectiveError(err, ar)) }
     setBusy(false)

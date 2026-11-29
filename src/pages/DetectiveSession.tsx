@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { safeNav } from '../lib/safePath'
 import { useI18n } from '../lib/i18n'
 import { boardLink, detectiveError, finishDetective, inspectScene, loadDetectiveSession, saveDetectiveNote, submitDetectiveAnswer, requestDetectiveHint,
   type DetectiveEvidence, type DetectivePayload, type DetectiveQuestion, type HintResult, type Relation } from '../detective/api'
@@ -167,7 +168,7 @@ export default function DetectiveSession() {
   useEffect(() => {
     void load().then((d) => {
       if (!d) return
-      if (d.progress?.completed_at) { nav(`/detective/report/${sessionId}`, { replace: true }); return }
+      if (d.progress?.completed_at) { safeNav(nav, `/detective/report/${sessionId}`, { replace: true }); return }
       setNote(d.note ?? '')
       try { if (!localStorage.getItem(`det-intro-${sessionId}`)) setIntro(true) } catch { setIntro(true) }
     })
@@ -180,7 +181,7 @@ export default function DetectiveSession() {
   const team = p?.party?.mode === 'COOPERATIVE'
   // Live team sync (Realtime pings + polling fallback): teammates' discoveries, lab requests, confrontations, accusation; finish together.
   const sync = useDetectiveLive(sessionId, () => {
-    void load().then((d) => { if (d?.progress?.completed_at) nav(`/detective/report/${sessionId}`) })
+    void load().then((d) => { if (d?.progress?.completed_at) safeNav(nav, `/detective/report/${sessionId}`) })
     void reloadInv()
   }, team ? 4000 : 20000)
 
@@ -227,7 +228,7 @@ export default function DetectiveSession() {
     if (h.kind === 'area' && h.scene_id) { const i = p?.scenes.findIndex((s) => s.id === h.scene_id) ?? -1; if (i >= 0) setSceneIdx(i) }
   })
   const submit = (q: DetectiveQuestion, a: Record<string, unknown>) => run(async () => { if (sessionId) await submitDetectiveAnswer(sessionId, q.id, a) })
-  const finish = () => run(async () => { if (!sessionId) return; await finishDetective(sessionId); nav(`/detective/report/${sessionId}`) })
+  const finish = () => run(async () => { if (!sessionId) return; await finishDetective(sessionId); safeNav(nav, `/detective/report/${sessionId}`) })
   const changeNote = (v: string) => {
     setNote(v); window.clearTimeout(noteTimer.current)
     noteTimer.current = window.setTimeout(() => { if (sessionId) saveDetectiveNote(sessionId, v).catch(() => setToast({ text: ar ? 'مقدرناش نحفظ الملاحظة' : 'Could not save your note', tone: 'bad' })) }, 800)

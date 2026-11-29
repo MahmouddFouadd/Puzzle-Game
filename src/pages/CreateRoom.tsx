@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { safeNav } from '../lib/safePath'
 import { useI18n } from '../lib/i18n'
 import { playerCreateRoom, hostError, type StoryCard } from '../rooms/api'
 import { StoryPicker } from '../rooms/StoryPicker'
@@ -22,7 +23,7 @@ export default function CreateRoom() {
     try {
       const r = await playerCreateRoom(story.id, name.trim(), teams)
       try { localStorage.setItem('playerName', name.trim()) } catch { /* ignore */ }
-      nav(`/play/${r.id}`, { replace: true })
+      safeNav(nav, `/play/${r.id}`, { replace: true })
     } catch (e) { setError(hostError(e, ar)); setBusy(false) }
   }
   return (

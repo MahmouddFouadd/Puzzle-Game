@@ -1,0 +1,77 @@
+name: Deploy staging (Cloudflare Pages)
+
+# Manual, staging-only. This workflow CANNOT publish production:
+#   * it never runs on push — manual dispatch is the only trigger;
+#   * the job is skipped on `refs/heads/main` (production's ref);
+#   * it deploys with `--branch=staging`, which Cloudflare Pages serves as the
+#     `staging.<project>.pages.dev` alias, not the production branch;
+#   * it reads only STAGING_* variables, so production values cannot leak in.
+# The production workflow (cloudflare-pages-production.yml) is untouched.
+#
+# Prerequisites (see docs/release/PHASE_0_9_STAGING_SETUP_GUIDE.md):
+#   secrets  STAGING_VITE_SUPABASE_URL, STAGING_VITE_SUPABASE_ANON_KEY, CLOUDFLARE_API_TOKEN
+#   vars     none
+#   Pages project `puzzle-game` must exist with a `staging` preview branch.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_staging:
+        description: 'Type the confirmation value to publish the staging build'
+        required: true
+        default: 'NO'
+        type: choice
+        options:
+          - 'NO'
+          - 'PUBLISH STAGING'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages-staging-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging:
+    name: Build and deploy to the staging branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # A staging deploy from main would be a production deploy by another name.
+    if: github.ref != 'refs/heads/main' && inputs.confirm_staging == 'PUBLISH STAGING'
+    environment:
+      name: staging
+      url: https://staging.puzzle-game.pages.dev
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Use Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Build (staging Supabase project)
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.STAGING_VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.STAGING_VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "${VITE_SUPABASE_URL}" ] || [ -z "${VITE_SUPABASE_ANON_KEY}" ]; then
+            echo "::error::STAGING_VITE_SUPABASE_URL and STAGING_VITE_SUPABASE_ANON_KEY must be set."
+            exit 1
+          fi
+          npm run build
+
+      - name: Deploy to the staging branch
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: fb1570173b498e57f13159815f35340d
+          command: pages deploy dist --project-name=puzzle-game --branch=staging
