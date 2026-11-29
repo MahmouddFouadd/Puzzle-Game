@@ -51,7 +51,8 @@ export function CaseImageField({ ar, caseId, kind, label, hint, value, disabled 
     if (!file) return
     setMsg(null)
     try {
-      validateCaseAssetFile(file)
+      // Reads the bytes: the format is decided from the file signature, not from File.type.
+      await validateCaseAssetFile(file)
     } catch (e) {
       setMsg({ ok: false, text: assetErrorText(e, ar) })
       return

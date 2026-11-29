@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getAdminCase, publishDetectiveCase } from '../../detective/api'
 import { CaseImageField } from '../../detective/CaseImageField'
+import { persistReference, retryPendingCleanups } from '../../detective/assets'
 import { HotspotEditor, type EditorEvidence, type EditorScene } from '../../detective/HotspotEditor'
 import { supabase } from '../../lib/supabase'
 
@@ -39,17 +40,25 @@ export default function DetectiveCaseEditor() {
 
   // Every image write goes through these persist callbacks, so the uploader updates the row first
   // and only then lets the previous object be removed.
+  // Conditional writes: the update only lands if the column still holds the value this render saw,
+  // so a concurrent remove/replace in another tab fails loudly instead of being overwritten (F-4).
   const persistCover = async (reference: string | null) => {
-    const r = await supabase.from('detective_cases').update({ cover_image_path: reference }).eq('id', caseId)
-    if (r.error) throw new Error(r.error.message)
+    await persistReference({ table: 'detective_cases', id: caseId, column: 'cover_image_path', expected: meta?.case.cover_image_path ?? null, next: reference })
     await reload()
   }
-  const persistSceneImage = (sceneId: string) => async (reference: string | null) => {
+  const persistSceneImage = (sceneId: string, current: string | null) => async (reference: string | null) => {
     // image_path is NOT NULL; an empty string means "no image yet" and the publish validator refuses it.
-    const r = await supabase.from('detective_scenes').update({ image_path: reference ?? '' }).eq('id', sceneId)
-    if (r.error) throw new Error(r.error.message)
+    await persistReference({ table: 'detective_scenes', id: sceneId, column: 'image_path', expected: current, next: reference ?? '' })
     await reload()
   }
+
+  // Failed post-persist cleanups are queued in the database; draining the queue here keeps stale
+  // objects from accumulating without ever blocking an edit.
+  const [pendingCleanups, setPendingCleanups] = useState(0)
+  const drainCleanups = useCallback(async () => {
+    try { setPendingCleanups((await retryPendingCleanups()).pending) } catch { /* never blocks the editor */ }
+  }, [])
+  useEffect(() => { void drainCleanups() }, [drainCleanups])
 
   const addScene = async (event: FormEvent) => {
     event.preventDefault(); if (!versionId || !sceneTitle.trim() || !sceneTitleAr.trim()) return
@@ -92,6 +101,14 @@ export default function DetectiveCaseEditor() {
         <CaseImageField ar caseId={caseId} kind="cover" disabled={!meta} label="غلاف القضية · Case cover"
           hint="تظهر في كتالوج القضايا وفي صفحة القضية. · Shown in the catalog and on the case page."
           value={meta?.case.cover_image_path ?? null} onPersist={persistCover} />
+        {pendingCleanups > 0 && (
+          <p className="text-xs text-amber-300" role="status">
+            {pendingCleanups} ملف قديم مستني التنظيف · {pendingCleanups} stale file(s) pending cleanup
+            <button type="button" className="ms-2 underline" onClick={() => void drainCleanups()}>
+              Retry · إعادة المحاولة
+            </button>
+          </p>
+        )}
       </section>
 
       <section className="card space-y-4">
@@ -109,7 +126,7 @@ export default function DetectiveCaseEditor() {
             <CaseImageField ar caseId={caseId} kind="scene" compact
               label={`صورة المشهد ${scene.position} · Scene ${scene.position} image`}
               hint="استبدال الصورة بيحافظ على الأدلة ومربوطاتها لأنها محفوظة بنِسَب من الصورة. · Replacing keeps every clue: hotspots are stored as image percentages."
-              value={scene.image_path} onPersist={persistSceneImage(scene.id)} />
+              value={scene.image_path} onPersist={persistSceneImage(scene.id, scene.image_path)} />
             <HotspotEditor key={scene.id} caseId={caseId} scene={scene} items={evidence.filter((e) => e.scene_id === scene.id)} published={published} onSaved={reload} />
           </div>
         ) : <p className="opacity-70">أضف مشهد بصورة الأول، وبعدين حدّد عليه الأدلة.</p>}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { persistReference } from './assets'
 import { CaseImageField } from './CaseImageField'
 import { fromPoints, hitTest, isUsable, moveRect, overlaps, resizeRect, toPercent, type Handle, type Pt, type Rect } from './hotspotGeometry'
 
@@ -166,8 +167,7 @@ export function HotspotEditor({ caseId, scene, items, published, onSaved }: { ca
             {!sel.isNew && <CaseImageField ar compact caseId={caseId} kind="evidence" label="صورة مقرّبة للدليل · Clue close-up"
               hint="اختياري: بتظهر في التقرير كصورة مكبّرة للدليل." value={sel.zoom_image_path ?? null}
               onPersist={async (reference) => {
-                const r = await supabase.from('detective_evidence').update({ zoom_image_path: reference }).eq('id', sel.id)
-                if (r.error) throw new Error(r.error.message)
+                await persistReference({ table: 'detective_evidence', id: sel.id, column: 'zoom_image_path', expected: sel.zoom_image_path ?? null, next: reference })
                 await onSaved()
               }} />}
             <p className="text-xs opacity-60" dir="ltr">x {sel.x}% · y {sel.y}% · {sel.width}% × {sel.height}%</p>

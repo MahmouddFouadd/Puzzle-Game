@@ -23,7 +23,7 @@ Every operation therefore has a server-side decision behind it:
 |---|---|
 | Upload | `INSERT` policy: `bucket_id = 'detective-case-assets'` **and** `has_permission('story.manage')` **and** key matches `cases/<uuid>/<kind>/<file>` |
 | List / preview | `SELECT` policy (new in `0041`): bucket **and** `story.manage` |
-| Replace content | `UPDATE` policy (`0035`): bucket **and** `story.manage` |
+| Replace content | `UPDATE` policy (`0042`): bucket **and** `story.manage` **and** both old and new keys pass `detective_case_asset_key_ok` (case, kind and extension unchanged) |
 | Delete object | `DELETE` policy (`0035`): bucket **and** `story.manage` |
 | Write the reference into a case/scene/evidence/suspect row | table RLS: `detective_*_staff_all` → `story.manage` (migration `0012`) |
 
@@ -53,11 +53,17 @@ The key is `cases/<case-uuid>/<kind>/<sha256>.<ext>`.
   per-case tenancy. Introducing per-case ownership would require a new column and grants and is out of
   scope for this phase.
 
-### 2.3 RLS for SELECT / INSERT / UPDATE / DELETE
-`0035` already covered INSERT/UPDATE/DELETE. `0041` adds the missing SELECT (needed for the studio to
-list what it uploaded) and tightens **only** INSERT to the namespace. UPDATE/DELETE are deliberately
-left exactly as `0035` wrote them, so pre-existing objects at legacy keys remain replaceable and
-removable. All four policies are asserted to be authenticated-only in the SQL suite.
+### 2.3 RLS for SELECT / INSERT / UPDATE / DELETE (corrected in Phase 0.9.1-B)
+`0035` originally covered INSERT/UPDATE/DELETE. `0041` added the missing SELECT and tightened INSERT
+to the namespace. `0042` (Phase 0.9.1-B) closes the UPDATE escape that the Phase 0.9.1-A audit
+proved: the UPDATE policy now requires **both** the old and the new key to pass
+`detective_case_asset_key_ok`, which enforces the same case UUID, kind and extension for both sides.
+An UPDATE can no longer move an object outside `cases/<case-uuid>/<kind>/`, change its extension, or
+rename it into another case's folder. Legacy objects remain manageable because the *old* key is
+validated against the same function; an object that was never in the namespace (for example a manually
+uploaded `legacy/cover.png`) cannot be renamed into the namespace, but it can still be updated in place
+or deleted. DELETE is deliberately left exactly as `0035` wrote it so pre-existing objects at legacy
+keys remain removable. All four policies are asserted to be authenticated-only in the SQL suite.
 
 ### 2.4 File size and MIME validation
 * Client: `validateCaseAssetFile()` — allow-list of `image/jpeg|png|webp` (plus the `image/jpg` alias),
@@ -127,3 +133,19 @@ additive migration with a documented rollback.
 **Open items that are not code problems:** apply `0041` in staging, run one real upload as an
 administrator and one refusal as a player against the hosted project, and decide separately whether the
 bucket should stay public (R-1).
+
+
+---
+## Phase 0.9.1-B remediation status
+See `PHASE_0_9_1_B_SECURITY_REMEDIATION.md` for the full per-finding status. Summary:
+* F-1 (UPDATE namespace escape) — **FIXED** by `0042`.
+* F-5 (referenced-asset deletion) — **FIXED** by the reference-protection trigger in `0043` plus the
+  deferred cleanup queue; a Storage delete can no longer orphan a referenced object.
+* F-4 (replace/remove interleaving) — **FIXED** by `replaceCaseAsset` compensation and the idempotent
+  cleanup queue.
+* F-6/F-7 (payload bytes) — **BLOCKED** for staging: magic-byte validation is implemented in
+  `src/detective/imageSignature.ts` and enforced in `validateCaseAssetFile`, but it is client-side only;
+  no Edge Function or server-side upload endpoint exists in this repository. See the release decision.
+* F-2/F-3 (cross-case writes, listing scope) — **ACCEPTED WITH APPROVAL REQUIRED**: consistent with
+  the content-wide `story.manage` model in `0012`.
+* Public bucket / draft exposure — **ACCEPTED WITH APPROVAL REQUIRED**: recorded as a product decision.

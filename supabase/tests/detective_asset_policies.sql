@@ -58,7 +58,7 @@ begin
   if wc is null then raise exception 'FAIL upload policy has no WITH CHECK'; end if;
   if wc not like '%story.manage%' then raise exception 'FAIL upload policy does not require story.manage: %', wc; end if;
   if wc like '%detective.manage%' then raise exception 'FAIL upload policy references the non-existent detective.manage permission'; end if;
-  if wc not like '%string_to_array%' or wc not like '%cases%' then raise exception 'FAIL upload policy has no cases/<id>/<kind>/ namespace: %', wc; end if;
+  if wc not like '%detective_case_asset_key_ok%' then raise exception 'FAIL upload policy has no namespace guard function: %', wc; end if;
   raise notice 'ok upload policy requires story.manage and a cases/<case-uuid>/<kind>/<file> key';
 
   select qual into q from pg_policies where schemaname='storage' and tablename='objects' and policyname='detective_case_assets_admin_read';

@@ -1,17 +1,22 @@
 import { supabase } from '../lib/supabase'
+import { MAX_IMAGE_EDGE, looksLikeActiveContent, sniffRasterImage } from './imageSignature'
 
 /**
  * Detective Studio case assets.
  *
- * The bucket, its size limit and its allowed MIME types come from migration 0035; the write
- * namespace (`cases/<case-uuid>/<kind>/<file>`) and the admin SELECT policy come from 0041.
+ * Bucket, size limit, MIME allow-list and the write namespace:
+ *   0035  bucket `detective-case-assets` (public), 5 MiB, image/png|jpeg|webp
+ *   0041  write namespace `cases/<case-uuid>/<kind>/<file>` + admin SELECT
+ *   0042  UPDATE guard (no namespace escape, no referenced-object rename) and the DELETE guard
+ *         that refuses to remove an object any detective row still points at
+ *   0043  durable cleanup queue for objects whose post-persist delete failed
  *
  * Everything here treats the uploaded file as untrusted:
- *   * the extension is derived from the MIME type, never from the (client-controlled) file name,
- *     so the stored key always ends in .png/.jpg/.webp;
+ *   * the format is decided from the file signature, never from File.type or the file name;
+ *   * the extension follows the sniffed format, so a stored key always ends in .png/.jpg/.webp;
  *   * the file name never reaches the storage key, so no path traversal is possible;
- *   * the key is content-addressed (`<sha256>.<ext>`), so two different files can never collide and
- *     a retried upload of the same bytes lands on the same key instead of creating a duplicate;
+ *   * the key is content-addressed (`<sha256>.<ext>`), so two different files cannot collide and a
+ *     retried upload of the same bytes lands on the same key instead of creating a duplicate;
  *   * replace/delete refuse to touch any key outside this case's own namespace.
  */
 
@@ -21,16 +26,17 @@ export const CASE_ASSET_ACCEPT = 'image/png,image/jpeg,image/webp'
 export const CASE_ASSET_KINDS = ['cover', 'scene', 'evidence', 'suspect'] as const
 export type CaseAssetKind = (typeof CASE_ASSET_KINDS)[number]
 
-const MIME_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
 const EXT_MIME: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SHA_RE = /^[0-9a-f]{64}$/
 const OBJECT_ROUTE = /^\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\/(.+)$/
+const DANGEROUS_SUFFIX = /\.(png|jpe?g|webp)\.(php\d?|phtml|svg|html?|js|mjs|exe|sh|asp|aspx|jsp)$/i
 
 export type CaseAssetErrorCode =
   | 'unsupported_type' | 'file_too_large' | 'empty_file'
+  | 'unsafe_content' | 'invalid_filename' | 'mime_mismatch' | 'image_too_large'
   | 'invalid_case_id' | 'invalid_kind' | 'invalid_reference' | 'cross_case_path'
-  | 'not_authenticated' | 'upload_failed' | 'persist_failed' | 'delete_failed' | 'reference_in_use'
+  | 'not_authenticated' | 'upload_failed' | 'persist_failed' | 'delete_failed' | 'reference_in_use' | 'conflict'
 
 export class CaseAssetError extends Error {
   code: CaseAssetErrorCode
@@ -55,6 +61,10 @@ export function assetErrorText(e: unknown, ar: boolean): string {
     unsupported_type: ['نوع الملف مش مدعوم. استخدم PNG أو JPEG أو WebP.', 'Unsupported file type. Use PNG, JPEG or WebP.'],
     file_too_large: ['الملف أكبر من 5 ميجابايت. صغّر الصورة وجرّب تاني.', 'File is larger than 5 MB. Compress the image and try again.'],
     empty_file: ['الملف فاضي أو مش مقروء.', 'The file is empty or unreadable.'],
+    unsafe_content: ['الملف ده مش صورة حقيقية. ارفع صورة PNG أو JPEG أو WebP.', 'That file is not a real image. Upload a PNG, JPEG or WebP photo.'],
+    invalid_filename: ['اسم الملف فيه امتداد مزدوج أو غلط. غيّر الاسم وجرّب تاني.', 'The file name has a double or unsupported extension. Rename it and try again.'],
+    mime_mismatch: ['محتوى الملف مش مطابق لنوعه. حوّل الصورة لـ PNG أو JPEG أو WebP.', "The file's contents do not match its type. Convert it to PNG, JPEG or WebP."],
+    image_too_large: ['أبعاد الصورة كبيرة أوي. الحد الأقصى 8192 بكسل.', 'The image dimensions are too large. The limit is 8192 pixels.'],
     invalid_case_id: ['القضية مش معروفة.', 'This case could not be identified.'],
     invalid_kind: ['نوع الصورة غلط.', 'Unsupported asset kind.'],
     invalid_reference: ['مسار الصورة غلط.', 'The image reference is invalid.'],
@@ -63,23 +73,67 @@ export function assetErrorText(e: unknown, ar: boolean): string {
     upload_failed: ['الرفع فشل. اتأكد من الاتصال وجرّب تاني.', 'The upload failed. Check the connection and try again.'],
     persist_failed: ['الصورة اترفعت بس الحفظ فشل. جرّب تاني — مش هيتكرر.', 'The image uploaded but saving failed. Retry — it will not duplicate.'],
     delete_failed: ['مش قادرين نشيل الصورة دلوقتي. جرّب تاني.', 'The image could not be removed. Try again.'],
-    reference_in_use: ['الصورة دي مستخدمة في مكان تاني، فمش هتتشال.', 'This image is still used elsewhere, so it was kept.']
+    reference_in_use: ['الصورة دي مستخدمة في مكان تاني، فمش هتتشال.', 'This image is still used elsewhere, so it was kept.'],
+    conflict: ['حد تاني عدّل الصورة دي قبلك. حدّث الصفحة وجرّب تاني.', 'Someone else changed this image first. Reload and try again.']
   }
   if (code) return ar ? text[code][0] : text[code][1]
   if (/fetch|network|timeout|abort/i.test(reason(e))) return ar ? 'الاتصال انقطع… جرّب تاني.' : 'Connection lost… please retry.'
   return ar ? 'حصلت مشكلة غير متوقعة. جرّب تاني.' : 'Something went wrong. Please try again.'
 }
 
-export type ValidatedAssetFile = { mime: string; ext: string; bytes: number }
+export type ValidatedAssetFile = { mime: string; ext: string; bytes: number; width: number | null; height: number | null }
 
-/** Client-side gate: runs before any byte leaves the browser and mirrors the bucket configuration. */
-export function validateCaseAssetFile(file: { name?: string; type: string; size: number }): ValidatedAssetFile {
+/** Fast metadata gate: size and the obviously dangerous declared types, before any byte is read. */
+export function validateCaseAssetMetadata(file: { name?: string; type?: string; size: number }): void {
   if (!file || typeof file.size !== 'number' || file.size <= 0) throw new CaseAssetError('empty_file')
   if (file.size > CASE_ASSET_MAX_BYTES) throw new CaseAssetError('file_too_large')
-  const mime = (file.type || '').toLowerCase().split(';')[0].trim()
-  const ext = MIME_EXT[mime]
-  if (!ext) throw new CaseAssetError('unsupported_type')
-  return { mime: mime === 'image/jpg' ? 'image/jpeg' : mime, ext, bytes: file.size }
+  const declared = (file.type || '').toLowerCase().split(';')[0].trim()
+  if (declared === 'image/svg+xml' || declared.startsWith('text/') || declared === 'application/xhtml+xml') {
+    throw new CaseAssetError('unsafe_content')
+  }
+}
+
+/**
+ * Full gate: reads the bytes, decides the format from the signature, enforces size and dimension
+ * limits, and refuses names whose extension disagrees with the real payload.
+ */
+export async function validateCaseAssetFile(
+  file: { name?: string; type?: string; size: number; arrayBuffer(): Promise<ArrayBuffer> }
+): Promise<ValidatedAssetFile> {
+  validateCaseAssetMetadata(file)
+  let data: ArrayBuffer
+  try { data = await file.arrayBuffer() } catch { throw new CaseAssetError('empty_file') }
+  const bytes = new Uint8Array(data)
+  if (bytes.length === 0) throw new CaseAssetError('empty_file')
+  if (bytes.length > CASE_ASSET_MAX_BYTES) throw new CaseAssetError('file_too_large')
+
+  if (looksLikeActiveContent(bytes)) throw new CaseAssetError('unsafe_content')
+  const sniffed = sniffRasterImage(bytes)
+  if (!sniffed) throw new CaseAssetError('unsupported_type')
+
+  if ((sniffed.width !== null && sniffed.width > MAX_IMAGE_EDGE) || (sniffed.height !== null && sniffed.height > MAX_IMAGE_EDGE)) {
+    throw new CaseAssetError('image_too_large')
+  }
+  if (sniffed.width === 0 || sniffed.height === 0) throw new CaseAssetError('unsupported_type')
+
+  const declared = (file.type || '').toLowerCase().split(';')[0].trim()
+  if (declared && declared !== 'application/octet-stream' && declared.startsWith('image/')) {
+    const declaredExt = declared === 'image/jpeg' ? 'jpg' : declared === 'image/png' ? 'png' : declared === 'image/webp' ? 'webp' : null
+    if (declaredExt && declaredExt !== sniffed.ext) throw new CaseAssetError('mime_mismatch')
+  }
+
+  const name = file.name ?? ''
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f]/.test(name)) throw new CaseAssetError('invalid_filename')
+  if (DANGEROUS_SUFFIX.test(name)) throw new CaseAssetError('invalid_filename')
+  const nameExt = /\.([a-z0-9]+)$/i.exec(name.trim())?.[1]?.toLowerCase()
+  if (nameExt) {
+    const normalised = nameExt === 'jpeg' ? 'jpg' : nameExt
+    if (!EXT_MIME[normalised]) throw new CaseAssetError('invalid_filename')
+    if (normalised !== sniffed.ext) throw new CaseAssetError('mime_mismatch')
+  }
+
+  return { mime: sniffed.mime, ext: sniffed.ext, bytes: bytes.length, width: sniffed.width, height: sniffed.height }
 }
 
 /** Display-only name: the original file name is never used in a storage key. */
@@ -172,6 +226,7 @@ export type AssetStage = UploadStage | 'saving' | 'cleaning'
 export type UploadedAsset = { path: string; url: string; duplicate: boolean }
 
 const DUPLICATE_OBJECT = /already exists|duplicate|resource already exists/i
+const IN_USE_OBJECT = /in use|in_use|23503|foreign key/i
 
 export async function uploadCaseAsset(
   input: { caseId: string; kind: CaseAssetKind; file: File; onStage?: (stage: AssetStage) => void },
@@ -179,16 +234,19 @@ export async function uploadCaseAsset(
 ): Promise<UploadedAsset> {
   input.onStage?.('validating')
   if (!UUID_RE.test(input.caseId || '')) throw new CaseAssetError('invalid_case_id')
-  const { mime, ext } = validateCaseAssetFile(input.file)
+  validateCaseAssetMetadata(input.file)
 
   input.onStage?.('hashing')
-  const hash = await sha256Hex(await input.file.arrayBuffer())
-  const path = caseAssetPath(input.caseId, input.kind, hash, ext)
+  const data = await input.file.arrayBuffer()
+  const info = await validateCaseAssetFile({ ...input.file, size: data.byteLength, arrayBuffer: async () => data })
+  const hash = await sha256Hex(data)
+  const path = caseAssetPath(input.caseId, input.kind, hash, info.ext)
 
   input.onStage?.('uploading')
   // upsert:false + a content-addressed key gives idempotent retries: the second attempt of the same
   // bytes is reported as a duplicate instead of silently overwriting or making a second copy.
-  const result = await bucket.upload(path, input.file, { contentType: mime, upsert: false, cacheControl: '31536000' })
+  // The content type comes from the sniffed signature, never from File.type.
+  const result = await bucket.upload(path, input.file, { contentType: info.mime, upsert: false, cacheControl: '31536000' })
   let duplicate = false
   if (result.error) {
     const status = String(result.error.statusCode ?? '')
@@ -221,9 +279,74 @@ export async function countAssetReferences(key: string, bucket: AssetBucketClien
   return (scenes.count ?? 0) + (evidence.count ?? 0) + (cases.count ?? 0) + (suspects.count ?? 0)
 }
 
+// ---------------------------------------------------------------------------------------------
+// Cleanup queue (0043): an object whose delete failed is recorded, retried idempotently, and only
+// forgotten when it is gone or turns out to still be referenced.
+// ---------------------------------------------------------------------------------------------
+
+type QueueClient = {
+  from(table: 'detective_asset_cleanups'): {
+    insert(row: Record<string, unknown>): Promise<{ error: { message: string; code?: string } | null }>
+    select(columns: string): {
+      order(column: string, options?: { ascending?: boolean }): { limit(n: number): Promise<{ data: unknown[] | null; error: { message: string } | null }> }
+    }
+    delete(): { eq(column: string, value: string): Promise<{ error: { message: string } | null }> }
+    update(row: Record<string, unknown>): { eq(column: string, value: string): Promise<{ error: { message: string } | null }> }
+  }
+}
+const queue = () => supabase as unknown as QueueClient
+
+/** Best effort: recording a cleanup must never turn a successful replace into a failure. */
+export async function queueCleanup(objectPath: string, caseId: string | null, message?: string): Promise<boolean> {
+  if (!isSafeObjectKey(objectPath)) return false
+  try {
+    const { error } = await queue().from('detective_asset_cleanups').insert({
+      object_path: objectPath, case_id: caseId, last_error: message?.slice(0, 500) ?? null
+    })
+    // 23505 = already queued: the retry is idempotent.
+    return !error || error.code === '23505' || /duplicate key/i.test(error.message)
+  } catch { return false }
+}
+
+export type CleanupResult = { removed: number; kept: number; failed: number; pending: number }
+
+/**
+ * Drains the queue. Safe to call on every Studio visit and safe to call twice: a missing object
+ * counts as success, an object that is still referenced is dropped from the queue, and a real
+ * failure only increments the attempt counter.
+ */
+export async function retryPendingCleanups(bucket: AssetBucketClient = caseAssetBucket()): Promise<CleanupResult> {
+  const out: CleanupResult = { removed: 0, kept: 0, failed: 0, pending: 0 }
+  const { data, error } = await queue().from('detective_asset_cleanups')
+    .select('id,object_path').order('created_at', { ascending: true }).limit(50)
+  if (error) return out
+  for (const row of (data ?? []) as Array<{ id: string; object_path: string }>) {
+    const result = await bucket.remove([row.object_path])
+    if (!result.error) {
+      await queue().from('detective_asset_cleanups').delete().eq('id', row.id)
+      out.removed += 1
+      continue
+    }
+    if (IN_USE_OBJECT.test(result.error.message)) {
+      await queue().from('detective_asset_cleanups').delete().eq('id', row.id)
+      out.kept += 1
+      continue
+    }
+    await queue().from('detective_asset_cleanups').update({
+      attempts: 1, last_error: result.error.message.slice(0, 500), last_attempt_at: new Date().toISOString()
+    }).eq('id', row.id)
+    out.failed += 1
+  }
+  const pending = await queue().from('detective_asset_cleanups')
+    .select('id').order('created_at', { ascending: true }).limit(1)
+  out.pending = Array.isArray(pending.data) ? pending.data.length : 0
+  return out
+}
+
 /**
  * Delete one object, but only when it belongs to this case's namespace and nothing points at it any
  * more. A key that is still referenced is never deleted — that is what keeps images from breaking.
+ * The database repeats the check in a trigger (0042), so a stale client cannot defeat it.
  */
 export async function deleteCaseAssetObject(
   input: { caseId: string; reference: string },
@@ -234,14 +357,18 @@ export async function deleteCaseAssetObject(
   if (!isCaseAssetObjectPath(key, input.caseId)) throw new CaseAssetError('cross_case_path')
   if (await countAssetReferences(key, bucket) > 0) return { removed: false, path: key, inUse: true }
   const result = await bucket.remove([key])
-  if (result.error) throw new CaseAssetError('delete_failed', result.error.message)
+  if (result.error) {
+    if (IN_USE_OBJECT.test(result.error.message)) return { removed: false, path: key, inUse: true }
+    throw new CaseAssetError('delete_failed', result.error.message)
+  }
   return { removed: true, path: key, inUse: false }
 }
 
 /**
  * Upload a new image, persist the reference, then clean up the previous object. The order matters:
  * the row is updated before the old file is touched, and if persisting fails the freshly uploaded
- * object is removed so a failed replace leaves no orphan and no broken reference.
+ * object is removed so a failed replace leaves no orphan and no broken reference. A failed cleanup
+ * is queued instead of failing the replace.
  */
 export async function replaceCaseAsset(
   input: {
@@ -261,6 +388,7 @@ export async function replaceCaseAsset(
     await input.persist(asset.url)
   } catch (e) {
     try { await bucket.remove([asset.path]) } catch { /* the row was never updated, so nothing references it */ }
+    if (codeOf(e) === 'conflict') throw e
     throw new CaseAssetError('persist_failed', reason(e))
   }
 
@@ -270,14 +398,17 @@ export async function replaceCaseAsset(
     input.onStage?.('cleaning')
     try {
       previousRemoved = (await deleteCaseAssetObject({ caseId: input.caseId, reference: previousKey }, bucket)).removed
-    } catch { /* the new image is already saved; a stale object is not worth failing the replace */ }
+    } catch (e) {
+      await queueCleanup(previousKey, input.caseId, reason(e))
+    }
   }
   return { asset, previousRemoved }
 }
 
 /**
  * Clear the database reference first, then remove the object. If clearing fails nothing is deleted;
- * if the object is still referenced elsewhere (a duplicated URL) it is kept.
+ * if the object is still referenced elsewhere (a duplicated URL, or a trigger refusal) it is kept.
+ * A storage failure is recorded for a later retry and reported to the operator.
  */
 export async function removeCaseAsset(
   input: { caseId: string; reference: string | null; persist: (reference: string | null) => Promise<void> },
@@ -289,10 +420,48 @@ export async function removeCaseAsset(
   try {
     await input.persist(null)
   } catch (e) {
+    if (codeOf(e) === 'conflict') throw e
     throw new CaseAssetError('persist_failed', reason(e))
   }
 
   if (!key) return { removed: false, inUse: false }
-  const result = await deleteCaseAssetObject({ caseId: input.caseId, reference: key }, bucket)
-  return { removed: result.removed, inUse: result.inUse }
+  try {
+    const result = await deleteCaseAssetObject({ caseId: input.caseId, reference: key }, bucket)
+    return { removed: result.removed, inUse: result.inUse }
+  } catch (e) {
+    await queueCleanup(key, input.caseId, reason(e))
+    throw new CaseAssetError('delete_failed', reason(e))
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Optimistic reference writes (F-4): a write only lands if the column still holds the value the
+// editor rendered. A concurrent remove or replace therefore loses the race loudly instead of
+// silently overwriting the other operator's change.
+// ---------------------------------------------------------------------------------------------
+
+export type ReferenceTable = 'detective_cases' | 'detective_scenes' | 'detective_evidence'
+type UpdateClient = {
+  from(table: ReferenceTable): {
+    update(row: Record<string, unknown>): {
+      eq(column: string, value: unknown): {
+        is(column: string, value: unknown): Query
+        eq(column: string, value: unknown): Query
+      }
+    }
+  }
+}
+type Query = { select(columns: string): Promise<{ data: unknown[] | null; error: { message: string } | null }> }
+
+export async function persistReference(input: {
+  table: ReferenceTable; id: string; column: string; expected: string | null; next: string | null
+}): Promise<void> {
+  const base = (supabase as unknown as UpdateClient).from(input.table)
+    .update({ [input.column]: input.next }).eq('id', input.id)
+  const query = input.expected === null ? base.is(input.column, null) : base.eq(input.column, input.expected)
+  const { data, error } = await query.select('id')
+  if (error) throw new CaseAssetError('persist_failed', error.message)
+  const rows = Array.isArray(data) ? data.length : 0
+  if (rows === 0) throw new CaseAssetError('conflict')
+  if (rows > 1) throw new CaseAssetError('conflict')
 }
