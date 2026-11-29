@@ -49,10 +49,15 @@ jobs:
           POSTGRES_DB: postgres
           POSTGRES_USER: ci_sql
           POSTGRES_PASSWORD: ci_sql_test_only
-          # The concurrency suites open extra connections server-side through dblink with no
-          # password in the connection string; libpq inside the server reads PGPASSWORD from
-          # the postmaster environment, which is inherited from this service env.
-          PGPASSWORD: ci_sql_test_only
+          # The concurrency suites open extra connections from inside the server through
+          # dblink and their connection string carries no password. libpq running in a
+          # backend can only fall back to PGPASSWORD from the postmaster environment or to
+          # a passfile, and the container provides neither reliably (the image trusts only
+          # its own loopback, so the backend's connection to its container IP is refused
+          # with "fe_sendauth: no password supplied"). This container exists for a single
+          # job, holds only the throwaway ci_sql role and the ci_test database, and is
+          # destroyed with the job, so it trusts its own network instead.
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432:5432
         options: >-
@@ -132,13 +137,18 @@ jobs:
             exit 1
           fi
           # dblink opens its connections from inside the server, without a password in the
-          # connection string, so prove that path here in a throwaway database and leave
-          # $TEST_DB untouched for stage 2 (creating dblink there would add a NOTICE).
+          # connection string, so prove that exact path here in a throwaway database and
+          # leave $TEST_DB untouched for stage 2 (creating dblink there would add a NOTICE).
+          # The connection is built the same way detective_concurrency.sql builds it, so a
+          # backend that cannot reach the database fails here instead of inside a suite.
           psql -v ON_ERROR_STOP=1 -d postgres -c "drop database if exists ci_dblink_probe" \
                                                -c "create database ci_dblink_probe"
           psql -v ON_ERROR_STOP=1 -d ci_dblink_probe -c "create extension dblink"
-          probe=$(psql -v ON_ERROR_STOP=1 -d ci_dblink_probe -tAc \
-            "select * from dblink('dbname=$TEST_DB host=$PGHOST port=$PGPORT user=$PGUSER','select 42') as t(i int)")
+          probe=$(psql -v ON_ERROR_STOP=1 -d ci_dblink_probe -tAc "
+            select * from dblink(
+              format('dbname=%s port=%s host=%s user=%s', '$TEST_DB', inet_server_port(),
+                     coalesce(host(inet_server_addr()), '/tmp'), current_user),
+              'select 42') as t(i int)")
           psql -v ON_ERROR_STOP=1 -d postgres -c "drop database ci_dblink_probe"
           if [ "$probe" != "42" ]; then
             echo "::error::dblink could not open a second connection to $TEST_DB (got '$probe')."
