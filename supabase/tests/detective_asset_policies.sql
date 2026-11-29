@@ -103,6 +103,16 @@ begin
   end;
   raise notice 'ok a traversal key is denied';
 
+  -- 0042: the double-dot guard must actually reject '..' inside the file segment
+  -- (0041's '\\.\\.' literal was a regex for backslash-pairs and never matched '..').
+  begin
+    insert into storage.objects (bucket_id, name) values
+      ('detective-case-assets', 'cases/11111111-1111-4111-8111-111111111111/cover/a..png');
+    raise exception 'FAIL upload policy accepted a file name containing ..';
+  exception when insufficient_privilege then null;
+  end;
+  raise notice 'ok a file name containing .. is denied';
+
   begin
     insert into storage.objects (bucket_id, name) values
       ('detective-case-assets', 'cases/11111111-1111-4111-8111-111111111111/cover/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.svg');
