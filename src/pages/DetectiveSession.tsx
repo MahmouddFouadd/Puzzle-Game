@@ -8,7 +8,7 @@ import { SceneViewer } from '../detective/SceneViewer'
 import { EvidenceCrop } from '../detective/EvidenceCrop'
 import { seededShuffle } from '../lib/shuffle'
 import { EvidenceBoard, RELATIONS } from '../detective/Board'
-import { imageUrl } from './DetectiveCatalog'
+import { immediateDetectiveImageUrl, resolveDetectiveImageUrl } from '../detective/imageUrl'
 import { PartyBoard, usePartyState } from './DetectiveParty'
 import { VoiceBar } from '../voice/VoiceBar'
 import { useDetectiveLive, useInvestigation } from '../detective/hybrid/useInvestigation'
@@ -160,6 +160,29 @@ export default function DetectiveSession() {
   const [online, setOnline] = useState(true)
   const noteTimer = useRef<number>()
   const inspecting = useRef(false)
+  const { inv, hybrid, reload: reloadInv } = useInvestigation(sessionId)
+
+  const imageReferences = useMemo(() => Array.from(new Set([
+    ...(p?.scenes ?? []).map((s) => s.image_path),
+    ...(inv?.suspects ?? []).map((s) => s.portrait_path ?? '')
+  ].filter((reference): reference is string => Boolean(reference)))).sort(), [p])
+  const imageReferencesKey = JSON.stringify(imageReferences)
+  const [resolvedImageUrls, setResolvedImageUrls] = useState<Record<string, string>>({})
+  useEffect(() => {
+    let active = true
+    setResolvedImageUrls({})
+    void Promise.all(imageReferences.map(async (reference) => {
+      try { return [reference, await resolveDetectiveImageUrl(reference)] as const }
+      catch { return [reference, ''] as const }
+    })).then((entries) => {
+      if (active) setResolvedImageUrls(Object.fromEntries(entries))
+    })
+    return () => { active = false }
+  }, [imageReferencesKey])
+  const imageUrl = useCallback((reference: string | null | undefined) => {
+    if (!reference) return ''
+    return resolvedImageUrls[reference] ?? immediateDetectiveImageUrl(reference)
+  }, [resolvedImageUrls])
 
   const load = useCallback(async () => {
     if (!sessionId) return
@@ -177,7 +200,6 @@ export default function DetectiveSession() {
   useEffect(() => { if (!toast) return; const id = window.setTimeout(() => setToast(null), 2200); return () => window.clearTimeout(id) }, [toast])
   const elapsed = useElapsed(p?.progress?.started_at, p?.progress?.completed_at)
   const { s: party } = usePartyState(p?.party?.id, 4000)
-  const { inv, hybrid, reload: reloadInv } = useInvestigation(sessionId)
   const team = p?.party?.mode === 'COOPERATIVE'
   // Live team sync (Realtime pings + polling fallback): teammates' discoveries, lab requests, confrontations, accusation; finish together.
   const sync = useDetectiveLive(sessionId, () => {
