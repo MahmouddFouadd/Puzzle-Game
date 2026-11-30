@@ -210,3 +210,20 @@ Screenshots: `reports/evidence/trophy-report-en.png`, `reports/evidence/trophy-r
 5. **Content seed** — if a from-scratch rebuild of the case library is wanted, the case,
    scene, evidence, suspect and solution rows need a data migration; `0052` deliberately
    covers only the question repair.
+
+## 9. Identifiers
+
+| Item | Value |
+| --- | --- |
+| Migration | `supabase/migrations/0052_detective_question_options_rebalancing.sql` |
+| Commit that added it (with the replay test, audit script, manifest and these reports) | `e5b601d` |
+| Merge into `main` | `1b5790c` (`ea2277b..1b5790c`, pushed to `main`) |
+| Verified CI commits | `5e8e3a52586d01c1eb8bf642f0053a09c26d26ea`, `b8533ff43beb19804bcee1e9b3daed0bcd02c44e` |
+| Pages production deploy run | `46374792371` (Cloudflare Pages Production, success) |
+| Live site | `https://puzzle-game-652.pages.dev` |
+| Played session | `055a9299-98ad-4451-a5c0-ed57ba2cadd8` (case `the-missing-trophy`) |
+| Reproduce the migration test | `sh supabase/tests/run_0052_replay.sh t52` |
+| Reproduce the full SQL suite | `sh supabase/tests/run_all.sh t` |
+| Regenerate the image manifest | `sh scripts/audit_detective_images.sh` |
+
+Commits after `1b5790c` only touch these reports.
