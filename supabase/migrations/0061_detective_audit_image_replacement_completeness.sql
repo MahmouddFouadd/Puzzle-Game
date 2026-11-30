@@ -59,6 +59,15 @@ begin
   if jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items) = 0 then
     raise exception 'audit_items_required';
   end if;
+  -- Every item must name a distinct evidence id. Counting the array itself (not just DISTINCT) also
+  -- rejects a null id, and closes the hole where "every required id plus one duplicate" satisfied
+  -- the image-completeness count below and then applied the repeated item twice. Checked before any
+  -- row is locked or written, so a refused payload leaves every table untouched.
+  if jsonb_array_length(p_items) <>
+     (select count(distinct (i->>'evidence_id')) from jsonb_array_elements(p_items) i
+       where i->>'evidence_id' is not null) then
+    raise exception 'audit_items_duplicate';
+  end if;
 
   -- Lock the scene row and prove it really belongs to the case.
   select s.image_path into v_scene_image
@@ -234,7 +243,11 @@ do $$
 begin
   if position('audit_image_replacement_incomplete' in
        pg_get_functiondef('public.detective_audit_commit(uuid,uuid,uuid,text,jsonb)'::regprocedure)) = 0 then
-    raise exception '0061_images_completeness: guard is missing from detective_audit_commit';
+    raise exception '0061_images_completeness: completeness guard is missing from detective_audit_commit';
+  end if;
+  if position('audit_items_duplicate' in
+       pg_get_functiondef('public.detective_audit_commit(uuid,uuid,uuid,text,jsonb)'::regprocedure)) = 0 then
+    raise exception '0061_images_completeness: duplicate-id guard is missing from detective_audit_commit';
   end if;
   if has_function_privilege('anon', 'public.detective_audit_commit(uuid,uuid,uuid,text,jsonb)', 'EXECUTE') then
     raise exception '0061_images_completeness: anon can still execute detective_audit_commit';

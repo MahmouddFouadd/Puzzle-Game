@@ -147,6 +147,10 @@ const ERROR_TEXT: Record<string, [string, string]> = {
   audit_out_of_bounds: ['فيه مربع خارج حدود الصورة.', 'A hotspot is outside the image bounds.'],
   audit_invalid_image_path: ['مسار الصورة الجديدة غير صالح.', 'The new image path is invalid.'],
   audit_items_required: ['مفيش تغييرات للحفظ.', 'There is nothing to commit.'],
+  audit_items_duplicate: [
+    'نفس الدليل متكرر أكتر من مرة في نفس الحفظ؛ شيل التكرار وحاول تاني.',
+    'The same evidence item appears more than once in this save; remove the duplicate and retry.'
+  ],
   audit_image_replacement_incomplete: [
     'استبدال الصورة لازم يراجع كل أدلة المشهد مرة واحدة على الصورة الجديدة.',
     'An image replacement must re-review every evidence item on the scene in the same save.'
