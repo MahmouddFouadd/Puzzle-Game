@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { renderToString } from 'react-dom/server'
+import { AuditCaseTable, AuditSummaryCards } from './AuditCaseTable'
+import type { CaseAuditSummary } from './audit'
+
+const rows: CaseAuditSummary[] = [
+  {
+    case_id: 'c1', slug: 'the-sealed-manor', title: 'The Sealed Manor', title_ar: 'المنزل المغلق', status: 'PUBLISHED',
+    scene_count: 3, evidence_count: 9, valid_regions: 9, reviewed: 6, correct: 4, corrected: 2,
+    not_visible: 0, image_replacement: 0, manual_review: 0, needs_review: 3, missing_images: 0, images: [], load_errors: 1
+  },
+  {
+    case_id: 'c2', slug: 'the-locked-room', title: 'The Locked Room', title_ar: 'الغرفة المقفولة', status: 'DRAFT',
+    scene_count: 4, evidence_count: 7, valid_regions: 6, reviewed: 0, correct: 0, corrected: 0,
+    not_visible: 1, image_replacement: 1, manual_review: 1, needs_review: 7, missing_images: 0, images: [], load_errors: 0
+  }
+]
+
+describe('audit table', () => {
+  it('renders an LTR English table with status, counts and measured load errors', () => {
+    const html = renderToString(<AuditCaseTable rows={rows} ar={false} onOpen={() => {}} loadErrors={{ c1: ['media/scene.webp'] }} />)
+    expect(html).toContain('dir="ltr"')
+    expect(html).toContain('Evidence')
+    expect(html).toContain('Completion')
+    expect(html).toContain('The Sealed Manor')
+    expect(html).toContain('Draft')
+    expect(html).toContain('66.7')
+    expect(html).toContain('0%')
+  })
+
+  it('renders an RTL Arabic table and keeps the same numbers', () => {
+    const html = renderToString(<AuditCaseTable rows={rows} ar onOpen={() => {}} loadErrors={{ c1: ['media/scene.webp'] }} />)
+    expect(html).toContain('dir="rtl"')
+    expect(html).toContain('القضية')
+    expect(html).toContain('محتاجة مراجعة')
+    expect(html).toContain('المنزل المغلق')
+    expect(html).toContain('مسودة')
+    expect(html).toContain('66.7')
+  })
+
+  it('summarizes the platform bilingually', () => {
+    const en = renderToString(<AuditSummaryCards rows={rows} ar={false} />)
+    expect(en).toContain('Needs review')
+    expect(en).toContain('Load errors')
+    const ar = renderToString(<AuditSummaryCards rows={rows} ar />)
+    expect(ar).toContain('محتاجة مراجعة')
+    expect(ar).toContain('مش بتحمّل')
+  })
+})

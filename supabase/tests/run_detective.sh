@@ -13,7 +13,7 @@ for s in blue_ring_heist clock_that_stopped missing_180 blue_moonflower_seed roo
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/fixtures/hybrid_mini.sql"
 # Each suite's exit status must survive the pipe, otherwise a database error inside a test is
 # reported as a silent success. Failures are checked twice: psql's own status and a FAIL assertion.
-for f in detective_case_packs detective_hybrid detective_room_307 detective_concurrency detective_grading_contract detective_payload_gating; do
+for f in detective_case_packs detective_hybrid detective_room_307 detective_concurrency detective_grading_contract detective_payload_gating detective_visual_audit; do
   echo "##### $f"
   if ! output=$(psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/$f.sql" 2>&1); then
     printf '%s\n' "$output" | grep -v '^$' | sed 's/^psql:[^ ]* //'

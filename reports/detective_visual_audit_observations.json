@@ -1,0 +1,126 @@
+{
+  "audit_version": "detective-visual-audit-observations-v1",
+  "performed_at": "2026-11-30",
+  "method": "Each scene image from public/demo/detective/<pack>/scene-N.webp was opened with the pack's hotspot rectangles and evidence keys drawn over it at native resolution (1600x900), and every described object was compared with its rectangle. Only the five case packs committed to the repository carry coordinates; production-only rows could not be inspected.",
+  "limitation": "These are inspection observations, not committed reviews. No database was reachable from the audit environment, so nothing was written to detective_evidence_reviews. An administrator must confirm or change each result in Admin -> Detective -> Evidence Visual Audit before it counts. A rectangle that covers the object is marked CORRECT; ambiguity is marked MANUAL_REVIEW_REQUIRED rather than moved on a guess.",
+  "counts": {
+    "items_inspected": 48,
+    "correct": 46,
+    "manual_review_required": 2,
+    "not_visible_in_image": 0,
+    "image_replacement_required": 0,
+    "advisory_overlaps": 3
+  },
+  "cases": [
+    {
+      "slug": "the-blue-ring-heist",
+      "title": "The Blue Ring Heist",
+      "scenes_inspected": 3,
+      "items_inspected": 9,
+      "correct": 9,
+      "manual_review_required": 0,
+      "advisory": [
+        "restorer_gloves and altered_manifest rectangles overlap by a narrow strip; both objects are still covered, so a player tap in the shared edge can resolve to the smaller box.",
+        "The committed pack has no English descriptions for these nine items (migration 0046 added them in production). This is pack drift, not a visual defect."
+      ],
+      "items": [
+        { "key": "empty_cabinet", "scene": 1, "result": "CORRECT", "note": "Rectangle covers the empty glass display case." },
+        { "key": "blue_wax_seal", "scene": 1, "result": "CORRECT", "note": "Small rectangle sits on the blue seal on the case ledge." },
+        { "key": "inventory_slip", "scene": 1, "result": "CORRECT", "note": "Rectangle covers the stamped inventory slip." },
+        { "key": "key_impression", "scene": 2, "result": "CORRECT", "note": "Rectangle covers the wooden key-impression box and the blue compound." },
+        { "key": "restorer_gloves", "scene": 2, "result": "CORRECT", "note": "Both gloves are covered; the lower glove extends slightly below the rectangle." },
+        { "key": "altered_manifest", "scene": 2, "result": "CORRECT", "note": "Rectangle covers the altered manifest papers." },
+        { "key": "ring_in_crate", "scene": 3, "result": "CORRECT", "note": "Rectangle covers the glowing blue ring inside the crate." },
+        { "key": "torn_label", "scene": 3, "result": "CORRECT", "note": "Rectangle covers the torn paper label at the crate edge." },
+        { "key": "trolley_tracks", "scene": 3, "result": "CORRECT", "note": "Rectangle covers the trolley rails; it includes surrounding paving but the rails are unambiguous." }
+      ]
+    },
+    {
+      "slug": "the-clock-that-stopped",
+      "title": "The Clock That Stopped at 8:17",
+      "scenes_inspected": 3,
+      "items_inspected": 9,
+      "correct": 8,
+      "manual_review_required": 1,
+      "advisory": [
+        "service_order and clock_service_key rectangles overlap by a narrow strip; both described objects are covered."
+      ],
+      "items": [
+        { "key": "clock_hands", "scene": 1, "result": "CORRECT", "note": "Rectangle covers the stopped clock dial." },
+        { "key": "service_pin", "scene": 1, "result": "MANUAL_REVIEW_REQUIRED", "note": "The rectangle sits on the lower dial rim and the door head. A small brass pin beside the pendulum is not clearly identifiable inside it at this resolution; a human must confirm or move it." },
+        { "key": "intact_mechanism", "scene": 1, "result": "CORRECT", "note": "Rectangle covers the pendulum and visible gear housing." },
+        { "key": "service_order", "scene": 2, "result": "CORRECT", "note": "Rectangle covers the framed service order on the easel." },
+        { "key": "clock_service_key", "scene": 2, "result": "CORRECT", "note": "Rectangle covers the brass service key and medallion on the bench." },
+        { "key": "oily_gloves", "scene": 2, "result": "CORRECT", "note": "Rectangle covers the oily gloves and folded cloth." },
+        { "key": "fast_corridor_clock", "scene": 3, "result": "CORRECT", "note": "Rectangle tightly covers the digital corridor clock reading 8:31." },
+        { "key": "power_monitor", "scene": 3, "result": "CORRECT", "note": "Rectangle covers the wall power monitor panel." },
+        { "key": "access_log", "scene": 3, "result": "CORRECT", "note": "Rectangle covers the open access log on its stand." }
+      ]
+    },
+    {
+      "slug": "the-missing-180",
+      "title": "The Missing 180",
+      "scenes_inspected": 3,
+      "items_inspected": 9,
+      "correct": 9,
+      "manual_review_required": 0,
+      "advisory": [],
+      "items": [
+        { "key": "ticket_sales", "scene": 1, "result": "CORRECT", "note": "Rectangle covers the ticket roll and loose tickets." },
+        { "key": "craft_kit_sales", "scene": 1, "result": "CORRECT", "note": "Rectangle covers the four craft kits." },
+        { "key": "cash_donations", "scene": 1, "result": "CORRECT", "note": "Rectangle covers the donation jar and the two-person count sheet below it." },
+        { "key": "event_summary", "scene": 2, "result": "CORRECT", "note": "Rectangle covers the event summary chart." },
+        { "key": "pending_pledges", "scene": 2, "result": "CORRECT", "note": "Rectangle covers the three pledge cards." },
+        { "key": "summary_calculation", "scene": 2, "result": "CORRECT", "note": "Rectangle covers the handwritten working note." },
+        { "key": "witnessed_cash_count", "scene": 3, "result": "CORRECT", "note": "Rectangle covers the sealed cash bag and its count tag." },
+        { "key": "bank_deposit_receipt", "scene": 3, "result": "CORRECT", "note": "Rectangle covers the deposit receipt and card stacks." },
+        { "key": "matching_seal", "scene": 3, "result": "CORRECT", "note": "Rectangle covers the checklist and matching wax seal tag." }
+      ]
+    },
+    {
+      "slug": "the-blue-moonflower-seed",
+      "title": "The Blue Moonflower Seed",
+      "scenes_inspected": 3,
+      "items_inspected": 9,
+      "correct": 9,
+      "manual_review_required": 0,
+      "advisory": [
+        "humidity_log and signed_transfer_slip rectangles overlap by a narrow strip; both described objects are covered."
+      ],
+      "items": [
+        { "key": "empty_display", "scene": 1, "result": "CORRECT", "note": "Rectangle covers the empty glass display case." },
+        { "key": "humidity_clue", "scene": 1, "result": "CORRECT", "note": "Rectangle covers the hygrometer." },
+        { "key": "flower_identity_tag", "scene": 1, "result": "CORRECT", "note": "Rectangle covers the blue-flower identity tag." },
+        { "key": "humidity_log", "scene": 2, "result": "CORRECT", "note": "Rectangle covers the open humidity log." },
+        { "key": "signed_transfer_slip", "scene": 2, "result": "CORRECT", "note": "Rectangle covers the signed transfer slip on its clipboard." },
+        { "key": "stale_location_card", "scene": 2, "result": "CORRECT", "note": "Rectangle covers the card in the wooden holder." },
+        { "key": "seed_packet_in_cabinet", "scene": 3, "result": "CORRECT", "note": "Rectangle covers the blue-flower seed packet." },
+        { "key": "cabinet_handoff_log", "scene": 3, "result": "CORRECT", "note": "Rectangle covers the open handoff log." },
+        { "key": "intact_cabinet_seal", "scene": 3, "result": "CORRECT", "note": "Rectangle covers the brass latch, hasp and tag 27." }
+      ]
+    },
+    {
+      "slug": "room-307",
+      "title": "Room 307",
+      "scenes_inspected": 4,
+      "items_inspected": 12,
+      "correct": 11,
+      "manual_review_required": 1,
+      "advisory": [],
+      "items": [
+        { "key": "knife-bag", "scene": 1, "result": "CORRECT", "note": "Rectangle covers the bagged kitchen knife." },
+        { "key": "blood-drops", "scene": 1, "result": "CORRECT", "note": "Rectangle covers the tile area with the drops." },
+        { "key": "stained-towel", "scene": 1, "result": "CORRECT", "note": "Rectangle covers the stained hand towel." },
+        { "key": "key-card", "scene": 1, "result": "CORRECT", "note": "Rectangle covers the black key card on the floor." },
+        { "key": "waste-bag", "scene": 2, "result": "CORRECT", "note": "Rectangle covers the black waste bag beside the cart." },
+        { "key": "gloves", "scene": 2, "result": "CORRECT", "note": "Rectangle covers both blue gloves; the lower glove touches the rectangle edge." },
+        { "key": "blood-trail", "scene": 2, "result": "CORRECT", "note": "Rectangle covers the carpet section carrying the drop trail." },
+        { "key": "cctv", "scene": 3, "result": "CORRECT", "note": "Large rectangle covers the CCTV monitor wall; it is large but the object is unambiguous." },
+        { "key": "access-log", "scene": 3, "result": "CORRECT", "note": "Rectangle covers the printed key-card log." },
+        { "key": "broken-card", "scene": 3, "result": "CORRECT", "note": "Rectangle covers the bagged snapped card." },
+        { "key": "ledgers", "scene": 4, "result": "CORRECT", "note": "Rectangle covers both open ledgers." },
+        { "key": "jacket-stain", "scene": 4, "result": "MANUAL_REVIEW_REQUIRED", "note": "The rectangle sits on the chair arm and the jacket edge; a small dark cuff stain cannot be clearly seen inside it. A human must confirm the stain or replace the image." }
+      ]
+    }
+  ]
+}

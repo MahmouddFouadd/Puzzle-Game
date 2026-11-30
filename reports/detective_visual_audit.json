@@ -1,0 +1,531 @@
+{
+  "audit_version": "detective-visual-audit-repo-v1",
+  "generated_at": "2026-11-30T12:10:49.665Z",
+  "visual_verification": "NONE — this repository audit never inspected an image. Use Detective → Evidence Visual Audit in the Admin UI and commit reviews.",
+  "sources": [
+    "supabase/seed/packs/*.json",
+    "reports/detective_image_manifest.json",
+    "reports/detective_phase1_content_audit.json"
+  ],
+  "totals": {
+    "cases": 16,
+    "scenes": 48,
+    "evidence_in_repo": 78,
+    "evidence_with_coordinates": 48,
+    "cases_with_evidence_data": 8,
+    "cases_without_evidence_data": 8,
+    "structural_issues": 14,
+    "oversized": 1,
+    "too_small": 0,
+    "missing_description": 9,
+    "overlaps": 6,
+    "image_failures": 1,
+    "inspected_items": 48,
+    "observed_correct": 46,
+    "observed_manual_review": 2,
+    "visually_verified": 0
+  },
+  "observations": {
+    "method": "Each scene image from public/demo/detective/<pack>/scene-N.webp was opened with the pack's hotspot rectangles and evidence keys drawn over it at native resolution (1600x900), and every described object was compared with its rectangle. Only the five case packs committed to the repository carry coordinates; production-only rows could not be inspected.",
+    "limitation": "These are inspection observations, not committed reviews. No database was reachable from the audit environment, so nothing was written to detective_evidence_reviews. An administrator must confirm or change each result in Admin -> Detective -> Evidence Visual Audit before it counts. A rectangle that covers the object is marked CORRECT; ambiguity is marked MANUAL_REVIEW_REQUIRED rather than moved on a guess.",
+    "counts": {
+      "items_inspected": 48,
+      "correct": 46,
+      "manual_review_required": 2,
+      "not_visible_in_image": 0,
+      "image_replacement_required": 0,
+      "advisory_overlaps": 3
+    },
+    "cases": [
+      {
+        "slug": "the-blue-ring-heist",
+        "title": "The Blue Ring Heist",
+        "counts": {
+          "inspected": 9,
+          "correct": 9,
+          "manual_review_required": 0
+        },
+        "advisory": [
+          "restorer_gloves and altered_manifest rectangles overlap by a narrow strip; both objects are still covered, so a player tap in the shared edge can resolve to the smaller box.",
+          "The committed pack has no English descriptions for these nine items (migration 0046 added them in production). This is pack drift, not a visual defect."
+        ],
+        "manual": []
+      },
+      {
+        "slug": "the-clock-that-stopped",
+        "title": "The Clock That Stopped at 8:17",
+        "counts": {
+          "inspected": 9,
+          "correct": 8,
+          "manual_review_required": 1
+        },
+        "advisory": [
+          "service_order and clock_service_key rectangles overlap by a narrow strip; both described objects are covered."
+        ],
+        "manual": [
+          {
+            "key": "service_pin",
+            "scene": 1,
+            "result": "MANUAL_REVIEW_REQUIRED",
+            "note": "The rectangle sits on the lower dial rim and the door head. A small brass pin beside the pendulum is not clearly identifiable inside it at this resolution; a human must confirm or move it."
+          }
+        ]
+      },
+      {
+        "slug": "the-missing-180",
+        "title": "The Missing 180",
+        "counts": {
+          "inspected": 9,
+          "correct": 9,
+          "manual_review_required": 0
+        },
+        "advisory": [],
+        "manual": []
+      },
+      {
+        "slug": "the-blue-moonflower-seed",
+        "title": "The Blue Moonflower Seed",
+        "counts": {
+          "inspected": 9,
+          "correct": 9,
+          "manual_review_required": 0
+        },
+        "advisory": [
+          "humidity_log and signed_transfer_slip rectangles overlap by a narrow strip; both described objects are covered."
+        ],
+        "manual": []
+      },
+      {
+        "slug": "room-307",
+        "title": "Room 307",
+        "counts": {
+          "inspected": 12,
+          "correct": 11,
+          "manual_review_required": 1
+        },
+        "advisory": [],
+        "manual": [
+          {
+            "key": "jacket-stain",
+            "scene": 4,
+            "result": "MANUAL_REVIEW_REQUIRED",
+            "note": "The rectangle sits on the chair arm and the jacket edge; a small dark cuff stain cannot be clearly seen inside it. A human must confirm the stain or replace the image."
+          }
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {
+      "slug": "file-number-09-mwyz2q6z",
+      "status": "PUBLISHED",
+      "scenes": 2,
+      "covers": 1,
+      "suspects": 4,
+      "image_failures": [],
+      "image_paths": [
+        "media/detective/file-number-09-mwyz2q6z/cover-6de1dee7cd0d.webp",
+        "media/detective/file-number-09-mwyz2q6z/scene-e1058bc51066.webp"
+      ],
+      "title": "File Number 09",
+      "title_ar": null
+    },
+    {
+      "slug": "room-307",
+      "status": "PUBLISHED",
+      "scenes": 4,
+      "covers": 1,
+      "suspects": 3,
+      "image_failures": [],
+      "image_paths": [
+        "demo/detective/room-307/scene-1.webp",
+        "demo/detective/room-307/scene-2.webp",
+        "demo/detective/room-307/scene-3.webp",
+        "demo/detective/room-307/scene-4.webp"
+      ],
+      "title": "Room 307",
+      "title_ar": "آخر ليلة في الغرفة 307 – الإصدار 2",
+      "evidence": 12,
+      "evidence_source": "supabase/seed/packs/room-307.json",
+      "structural": {
+        "out_of_bounds": 0,
+        "zero_size": 0,
+        "too_small": 0,
+        "too_large": 1,
+        "missing_description": 0,
+        "overlap": 0
+      },
+      "items": [
+        {
+          "key": "cctv",
+          "scene": 3,
+          "codes": [
+            "too_large"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "test-mwx3ongl",
+      "status": "ARCHIVED",
+      "scenes": 1,
+      "covers": 1,
+      "suspects": 0,
+      "image_failures": [
+        {
+          "kind": "cover",
+          "path": null,
+          "reason": "not reachable"
+        }
+      ],
+      "image_paths": [
+        "media/detective/the-locked-room-mwyz1ypv/cover-locked-library.jpg"
+      ],
+      "title": "Test",
+      "title_ar": null
+    },
+    {
+      "slug": "the-blue-moonflower-seed",
+      "status": "PUBLISHED",
+      "scenes": 3,
+      "covers": 1,
+      "suspects": 3,
+      "image_failures": [],
+      "image_paths": [
+        "demo/detective/blue-moonflower-seed/scene-1.webp",
+        "demo/detective/blue-moonflower-seed/scene-2.webp",
+        "demo/detective/blue-moonflower-seed/scene-3.webp"
+      ],
+      "title": "The Vanishing Blue Moonflower Seed",
+      "title_ar": "سر اختفاء بذرة زهرة القمر الزرقاء",
+      "evidence": 9,
+      "evidence_source": "supabase/seed/packs/blue-moonflower-seed.json",
+      "structural": {
+        "out_of_bounds": 0,
+        "zero_size": 0,
+        "too_small": 0,
+        "too_large": 0,
+        "missing_description": 0,
+        "overlap": 2
+      },
+      "items": [
+        {
+          "key": "humidity_log",
+          "scene": 2,
+          "codes": [
+            "overlap"
+          ]
+        },
+        {
+          "key": "signed_transfer_slip",
+          "scene": 2,
+          "codes": [
+            "overlap"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "the-blue-ring-heist",
+      "status": "PUBLISHED",
+      "scenes": 3,
+      "covers": 1,
+      "suspects": 3,
+      "image_failures": [],
+      "image_paths": [
+        "demo/detective/blue-ring-heist/scene-1.webp",
+        "demo/detective/blue-ring-heist/scene-2.webp",
+        "demo/detective/blue-ring-heist/scene-3.webp"
+      ],
+      "title": "The Blue Ring Heist",
+      "title_ar": "سرقة الخاتم الفيروزي",
+      "evidence": 9,
+      "evidence_source": "supabase/seed/packs/blue-ring-heist.json",
+      "structural": {
+        "out_of_bounds": 0,
+        "zero_size": 0,
+        "too_small": 0,
+        "too_large": 0,
+        "missing_description": 9,
+        "overlap": 2
+      },
+      "items": [
+        {
+          "key": "empty_cabinet",
+          "scene": 1,
+          "codes": [
+            "missing_description"
+          ]
+        },
+        {
+          "key": "blue_wax_seal",
+          "scene": 1,
+          "codes": [
+            "missing_description"
+          ]
+        },
+        {
+          "key": "inventory_slip",
+          "scene": 1,
+          "codes": [
+            "missing_description"
+          ]
+        },
+        {
+          "key": "key_impression",
+          "scene": 2,
+          "codes": [
+            "missing_description"
+          ]
+        },
+        {
+          "key": "restorer_gloves",
+          "scene": 2,
+          "codes": [
+            "missing_description",
+            "overlap"
+          ]
+        },
+        {
+          "key": "altered_manifest",
+          "scene": 2,
+          "codes": [
+            "missing_description",
+            "overlap"
+          ]
+        },
+        {
+          "key": "ring_in_crate",
+          "scene": 3,
+          "codes": [
+            "missing_description"
+          ]
+        },
+        {
+          "key": "torn_label",
+          "scene": 3,
+          "codes": [
+            "missing_description"
+          ]
+        },
+        {
+          "key": "trolley_tracks",
+          "scene": 3,
+          "codes": [
+            "missing_description"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "the-clock-that-stopped",
+      "status": "PUBLISHED",
+      "scenes": 3,
+      "covers": 1,
+      "suspects": 3,
+      "image_failures": [],
+      "image_paths": [
+        "demo/detective/clock-that-stopped/scene-1.webp",
+        "demo/detective/clock-that-stopped/scene-2.webp",
+        "demo/detective/clock-that-stopped/scene-3.webp"
+      ],
+      "title": "The Clock That Stopped at 8:17",
+      "title_ar": "سر الساعة التي توقفت عند ٨:١٧",
+      "evidence": 9,
+      "evidence_source": "supabase/seed/packs/clock-that-stopped.json",
+      "structural": {
+        "out_of_bounds": 0,
+        "zero_size": 0,
+        "too_small": 0,
+        "too_large": 0,
+        "missing_description": 0,
+        "overlap": 2
+      },
+      "items": [
+        {
+          "key": "service_order",
+          "scene": 2,
+          "codes": [
+            "overlap"
+          ]
+        },
+        {
+          "key": "clock_service_key",
+          "scene": 2,
+          "codes": [
+            "overlap"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "the-last-night-in-room-307-mwyz14pa",
+      "status": "PUBLISHED",
+      "scenes": 4,
+      "covers": 1,
+      "suspects": 3,
+      "image_failures": [],
+      "image_paths": [
+        "media/detective/the-last-night-in-room-307-mwyz14pa/scene-12da4f745bf7.webp",
+        "media/detective/the-last-night-in-room-307-mwyz14pa/scene-85202c3d6e69.webp",
+        "media/detective/the-last-night-in-room-307-mwyz14pa/scene-ab15d99bffb8.webp",
+        "media/detective/the-last-night-in-room-307-mwyz14pa/scene-faa36918cc0d.webp"
+      ],
+      "title": "The Last Night In Room 307",
+      "title_ar": null
+    },
+    {
+      "slug": "the-last-painting-mwyz1k2i",
+      "status": "PUBLISHED",
+      "scenes": 4,
+      "covers": 1,
+      "suspects": 3,
+      "image_failures": [],
+      "image_paths": [
+        "media/detective/the-last-painting-mwyz1k2i/scene-12fe453acfc1.webp",
+        "media/detective/the-last-painting-mwyz1k2i/scene-355b0768c177.webp",
+        "media/detective/the-last-painting-mwyz1k2i/scene-8be740cad747.webp",
+        "media/detective/the-last-painting-mwyz1k2i/scene-98df44ae1cfe.webp"
+      ],
+      "title": "The Last Painting",
+      "title_ar": null
+    },
+    {
+      "slug": "the-last-train-compartment-mwyz2dif",
+      "status": "PUBLISHED",
+      "scenes": 4,
+      "covers": 1,
+      "suspects": 3,
+      "image_failures": [],
+      "image_paths": [
+        "media/detective/the-last-train-compartment-mwyz2dif/cover-10bddefe2f54.webp",
+        "media/detective/the-last-train-compartment-mwyz2dif/scene-290c909790b3.webp",
+        "media/detective/the-last-train-compartment-mwyz2dif/scene-3aa5a79fd199.webp",
+        "media/detective/the-last-train-compartment-mwyz2dif/scene-a0c254ec5eaf.webp"
+      ],
+      "title": "The Last Train Compartment",
+      "title_ar": null,
+      "evidence": 12,
+      "source": "reports/detective_phase1_content_audit.json"
+    },
+    {
+      "slug": "the-locked-room-mwyz1ypv",
+      "status": "DRAFT",
+      "scenes": 4,
+      "covers": 1,
+      "suspects": 3,
+      "image_failures": [],
+      "image_paths": [
+        "media/detective/the-locked-room-mwyz1ypv/scene-35c006d65511.webp",
+        "media/detective/the-locked-room-mwyz1ypv/scene-964a38bee5df.webp",
+        "media/detective/the-locked-room-mwyz1ypv/scene-bd68af82fa73.webp",
+        "media/detective/the-locked-room-mwyz1ypv/scene-cef304d77238.webp"
+      ],
+      "title": "The Locked Room",
+      "title_ar": null
+    },
+    {
+      "slug": "the-midnight-blueprint",
+      "status": "ARCHIVED",
+      "scenes": 2,
+      "covers": 1,
+      "suspects": 2,
+      "image_failures": [],
+      "image_paths": [
+        "demo/detective/scene-1.svg",
+        "demo/detective/scene-2.svg"
+      ],
+      "title": "The Midnight Blueprint",
+      "title_ar": null
+    },
+    {
+      "slug": "the-missing-180",
+      "status": "PUBLISHED",
+      "scenes": 3,
+      "covers": 1,
+      "suspects": 3,
+      "image_failures": [],
+      "image_paths": [
+        "demo/detective/missing-180/scene-1.webp",
+        "demo/detective/missing-180/scene-2.webp",
+        "demo/detective/missing-180/scene-3.webp"
+      ],
+      "title": "The Missing 180",
+      "title_ar": "لغز الـ١٨٠ المفقودة",
+      "evidence": 9,
+      "evidence_source": "supabase/seed/packs/missing-180.json",
+      "structural": {
+        "out_of_bounds": 0,
+        "zero_size": 0,
+        "too_small": 0,
+        "too_large": 0,
+        "missing_description": 0,
+        "overlap": 0
+      },
+      "items": []
+    },
+    {
+      "slug": "the-missing-observatory-lens-mx0byx21",
+      "status": "DRAFT",
+      "scenes": 2,
+      "covers": 1,
+      "suspects": 3,
+      "image_failures": [],
+      "image_paths": [
+        "media/detective/the-missing-observatory-lens-mx0byx21/scene-1.jpg",
+        "media/detective/the-missing-observatory-lens-mx0byx21/scene-2.jpg"
+      ],
+      "title": "The Missing Observatory Lens",
+      "title_ar": null
+    },
+    {
+      "slug": "the-missing-trophy",
+      "status": "PUBLISHED",
+      "scenes": 3,
+      "covers": 1,
+      "suspects": 3,
+      "image_failures": [],
+      "image_paths": [
+        "demo/detective/missing-trophy/scene-1.webp",
+        "demo/detective/missing-trophy/scene-2.webp",
+        "demo/detective/missing-trophy/scene-3.webp"
+      ],
+      "title": "The Missing Trophy",
+      "title_ar": null
+    },
+    {
+      "slug": "the-sealed-manor",
+      "status": "PUBLISHED",
+      "scenes": 3,
+      "covers": 1,
+      "suspects": 3,
+      "image_failures": [],
+      "image_paths": [
+        "media/detective/the-sealed-manor/cover-7e105d272553.webp",
+        "media/detective/the-sealed-manor/scene-3574d326cfcb.webp",
+        "media/detective/the-sealed-manor/scene-ff8663dbabf1.webp"
+      ],
+      "title": "The Sealed Manor",
+      "title_ar": null,
+      "evidence": 9,
+      "source": "reports/detective_phase1_content_audit.json"
+    },
+    {
+      "slug": "the-vanished-telegram",
+      "status": "PUBLISHED",
+      "scenes": 3,
+      "covers": 1,
+      "suspects": 3,
+      "image_failures": [],
+      "image_paths": [
+        "media/detective/the-vanished-telegram/cover-726ee26852c4.webp",
+        "media/detective/the-vanished-telegram/scene-46bdf1475b68.webp",
+        "media/detective/the-vanished-telegram/scene-a94ffbb16d28.webp"
+      ],
+      "title": "The Vanished Telegram",
+      "title_ar": null,
+      "evidence": 9,
+      "source": "reports/detective_phase1_content_audit.json"
+    }
+  ]
+}
