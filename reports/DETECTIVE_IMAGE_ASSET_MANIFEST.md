@@ -64,7 +64,7 @@ live site. Machine-readable output: `reports/detective_image_manifest.json`
   the SPA shell, `200 text/html`) and now hold
   `media/detective/the-missing-observatory-lens-mx0byx21/scene-{1,2}.jpg`, serving
   `200 image/jpeg` at 155 245 / 154 022 bytes. Repair:
-  `supabase/migrations/0054_detective_observatory_scene_paths.sql` (applied to production).
+  `supabase/migrations/0057_detective_observatory_scene_paths.sql` (applied to production).
 * The 45 / 42 / 37 numbers differ by case status, not by missing files:
   45 suspects exist, 37 sit in published cases, 6 in drafts, 2 in the archived blueprint.
   The earlier "42" predates the three observatory suspects.
