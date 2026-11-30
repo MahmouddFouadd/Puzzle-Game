@@ -33,6 +33,13 @@ describe('CaseImageField', () => {
     expect(html).toContain('Uploaded')
   })
 
+  it('resolves a relative Detective media path from the site root in the admin preview', () => {
+    const reference = 'media/detective/the-last-train-compartment-mwyz2dif/cover-10bddefe2f54.webp'
+    const html = renderToString(<CaseImageField ar={false} caseId={CASE} kind="scene" label="Scene 1 image" value={reference} onPersist={noop} />)
+    expect(html).toContain(`src="/${reference}"`)
+    expect(html).not.toContain(`src="${reference}"`)
+  })
+
   it('marks a required field and restricts the file picker to the bucket MIME types', () => {
     const html = renderToString(<CaseImageField ar={false} caseId={CASE} kind="scene" label="Scene image" value={null} onPersist={noop} required />)
     expect(html).toContain('Scene image *')

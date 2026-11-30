@@ -3,6 +3,7 @@ import {
   CASE_ASSET_ACCEPT, CASE_ASSET_MAX_BYTES, assetErrorText, removeCaseAsset, replaceCaseAsset,
   sanitizeAssetFilename, validateCaseAssetFile, type AssetStage, type CaseAssetKind
 } from './assets'
+import { immediateDetectiveImageUrl } from './imageUrl'
 
 type Props = {
   ar: boolean
@@ -39,9 +40,12 @@ export function CaseImageField({ ar, caseId, kind, label, hint, value, disabled 
   const [stage, setStage] = useState<AssetStage | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [failedUrl, setFailedUrl] = useState('')
   const busy = stage !== null
-  const shown = preview ?? value ?? ''
+  const reference = preview ?? value ?? ''
+  const shown = immediateDetectiveImageUrl(reference)
+  const hasImage = Boolean(reference)
+  const failed = Boolean(shown) && failedUrl === shown
   const lock = busy || disabled
 
   const pick = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -59,7 +63,7 @@ export function CaseImageField({ ar, caseId, kind, label, hint, value, disabled 
     if (value && !window.confirm(ar ? 'فيه صورة موجودة بالفعل. تستبدلها؟' : 'An image is already set. Replace it?')) return
 
     setStage('validating')
-    setFailed(false)
+    setFailedUrl('')
     try {
       const result = await replaceCaseAsset({ caseId, kind, file, previous: value ?? null, persist: onPersist, onStage: setStage })
       setPreview(result.asset.url)
@@ -84,7 +88,7 @@ export function CaseImageField({ ar, caseId, kind, label, hint, value, disabled 
     try {
       const result = await removeCaseAsset({ caseId, reference: value ?? null, persist: onPersist })
       setPreview(null)
-      setFailed(false)
+      setFailedUrl('')
       setMsg({
         ok: true,
         text: result.inUse
@@ -104,14 +108,16 @@ export function CaseImageField({ ar, caseId, kind, label, hint, value, disabled 
     <div className={`space-y-2 rounded-2xl border border-parchment-200/15 ${compact ? 'p-2' : 'p-3'}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium">{required ? `${label} *` : label}</p>
-        {shown && <span className="text-[11px] uppercase tracking-widest text-teal-300">{ar ? 'مرفوعة' : 'Uploaded'}</span>}
+        {hasImage && <span className="text-[11px] uppercase tracking-widest text-teal-300">{ar ? 'مرفوعة' : 'Uploaded'}</span>}
       </div>
 
       <div className={`relative overflow-hidden rounded-xl border border-parchment-200/15 bg-black/60 ${compact ? 'aspect-[16/9] max-h-32' : 'aspect-video'}`}>
         {shown && !failed
-          ? <img src={shown} alt={label} className="h-full w-full object-contain" onError={() => setFailed(true)} />
+          ? <img src={shown} alt={label} className="h-full w-full object-contain"
+              onLoad={() => setFailedUrl((failedUrl) => failedUrl === shown ? '' : failedUrl)}
+              onError={() => setFailedUrl(shown)} />
           : <div className="grid h-full place-items-center px-2 text-center text-xs opacity-60">
-              {failed ? (ar ? 'الصورة مش متاحة — ارفعها تاني.' : 'Image unavailable — upload it again.') : (ar ? 'لسه مفيش صورة' : 'No image yet')}
+              {hasImage ? (ar ? 'الصورة مش متاحة — ارفعها تاني.' : 'Image unavailable — upload it again.') : (ar ? 'لسه مفيش صورة' : 'No image yet')}
             </div>}
       </div>
 
@@ -124,7 +130,7 @@ export function CaseImageField({ ar, caseId, kind, label, hint, value, disabled 
         <button type="button" className="btn-primary min-h-0 px-3 py-1.5 text-sm" disabled={lock} onClick={() => input.current?.click()}>
           {busy ? '…' : shown ? (ar ? 'استبدال الصورة' : 'Replace image') : (ar ? 'ارفع صورة' : 'Upload image')}
         </button>
-        {shown && <button type="button" className="btn-ghost min-h-0 px-3 py-1.5 text-sm" disabled={lock}
+        {hasImage && <button type="button" className="btn-ghost min-h-0 px-3 py-1.5 text-sm" disabled={lock}
           onClick={() => void remove()}>{ar ? 'حذف الصورة' : 'Remove image'}</button>}
       </div>
 
