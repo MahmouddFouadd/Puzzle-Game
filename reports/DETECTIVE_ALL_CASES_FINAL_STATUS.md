@@ -39,3 +39,12 @@ Every published case passes the eight automated gates. No case was unpublished b
 this work, and no player data was deleted or reset. Two drafts (locked room and
 observatory) are content-complete and can be published once someone plays them
 end to end.
+
+---
+
+## Follow-up — 2026-11-30
+
+Statuses are unchanged: 12 published, 2 draft, 2 archived, no player data touched. The
+drafts were re-verified as hidden from players (the case route answers "this case is not
+available"). The observatory draft needs its two scene pointers fixed before it can be
+published. See `DETECTIVE_FINAL_ACCEPTANCE_REPORT.md`.

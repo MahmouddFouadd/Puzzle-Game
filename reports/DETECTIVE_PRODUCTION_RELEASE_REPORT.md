@@ -42,3 +42,19 @@ reads them at runtime.
 * The SQL-tests and APK workflow conclusions for `5e8e3a5` were not read back;
   only the resulting live site and its assets were checked with HTTP.
 * `src/` unit tests and `npm run build` were not run locally after the merge.
+
+---
+
+## Correction and addendum — 2026-11-30
+
+* **Host.** `https://puzzle-game.pages.dev` answers `200 text/html` for every asset path
+  (the SPA shell, not the file). The `200` recorded for that host earlier was therefore
+  not evidence that the image was served. `https://puzzle-game-652.pages.dev` is the real
+  deployment and returns `image/jpeg`, `image/webp` and `image/svg+xml` with correct sizes.
+  All image claims in this report stand on the `-652` host.
+* **Reproducibility.** `supabase/migrations/0052_detective_question_options_rebalancing.sql`
+  now carries the 96 question rows whose options/answer key had been repaired directly in
+  production, and `supabase/tests/run_0052_replay.sh` proves the replay reproduces the
+  production hash. See `DETECTIVE_FINAL_ACCEPTANCE_REPORT.md`.
+* **Playthrough.** `the-missing-trophy` was played start to finish in the deployed app
+  (9/9 answers, 185 points, CASE SOLVED, reload persistence, Arabic RTL).

@@ -45,3 +45,24 @@ public/media/detective/
 
 The full per-file list is in the repository; `git ls-files public/media/detective`
 is the authoritative inventory.
+
+---
+
+## Verification pass — 2026-11-30
+
+Every image path referenced by production was re-audited against the repository and the
+live site. Machine-readable output: `reports/detective_image_manifest.json`
+(regenerate with `sh scripts/audit_detective_images.sh`).
+
+* 111 references: 45 suspect portraits, 16 covers, 48 scenes, 2 evidence close-ups.
+* 108 resolve with HTTP 200, an `image/*` content type and a non-empty local file.
+* 3 do not resolve, none of them in published content: `test-mwx3ongl` has no cover
+  (`NULL`) and the two observatory draft scenes point at a non-existent
+  `/demo/detective/missing-observatory-lens/scene-{1,2}.webp`.
+* The 45 / 42 / 37 numbers differ by case status, not by missing files:
+  45 suspects exist, 37 sit in published cases, 6 in drafts, 2 in the archived blueprint.
+  The earlier "42" predates the three observatory suspects.
+* 4 orphaned files in the repository are referenced by nothing
+  (`the-midnight-blueprint/scene-{1,2}.jpg`, the two observatory `scene-{1,2}.jpg`).
+* Base URL correction: `puzzle-game.pages.dev` returns the SPA shell (`text/html`) for
+  asset paths; `puzzle-game-652.pages.dev` is the deployment that serves the files.

@@ -1,59 +1,58 @@
 # Detective Mode — Remaining Issues
 
-Ordered by what a human should look at first. Nothing here blocks the published
-cases from being played; each item is either a deliberate deferral or a gap in what
-could be verified from this environment.
+Updated 2026-11-30 after the verification and reproducibility phase. Full evidence is in
+`DETECTIVE_FINAL_ACCEPTANCE_REPORT.md`. Ordered by what a human should look at first.
 
-## 1. Two completed cases are still drafts
+## 1. The observatory draft has two broken scene paths
 
-* `the-locked-room-mwyz1ypv` — content complete (portraits, 7 evidence, 6 questions,
-  9 confrontations, solution) but the case row is `DRAFT`.
-* `the-missing-observatory-lens-mx0byx21` — rebuilt from nothing to complete and
-  still `DRAFT`.
-* Why: neither has been played end to end. Publishing an untested case is exactly
-  what the release rules forbid.
-* To unblock: play both once in the app, confirm stage unlocking, scoring and the
-  verdict screen, then flip `detective_cases.status` to `PUBLISHED`.
+`the-missing-observatory-lens-mx0byx21` scene 1 and scene 2 point at
+`/demo/detective/missing-observatory-lens/scene-{1,2}.webp`. Those files do not exist, and
+the leading `/` also violates gate 2. The real assets are
+`public/media/detective/the-missing-observatory-lens-mx0byx21/scene-{1,2}.jpg`.
+Fix the two rows before publishing; the case is a draft, so nothing player-facing is broken
+today. (Verified: `reports/detective_image_manifest.json`.)
 
-## 2. The Midnight Blueprint is archived and unfinished
+## 2. Two completed cases are still drafts
 
-It has 3 questions and 2 suspects, is `ARCHIVED`, and was not written out. A cover
-and two scene images now exist for it. Decide whether to finish it (needs suspect
-dossiers, evidence text, questions, solution) or leave it archived.
+* `the-locked-room-mwyz1ypv` and `the-missing-observatory-lens-mx0byx21` stay `DRAFT`.
+* Verified this phase: both are hidden from players (the case route answers "this case is
+  not available"), so they cannot be played without publishing.
+* To unblock: fix item 1, play both once in the app, confirm stage unlocking, scoring and
+  the verdict screen, then flip `detective_cases.status` to `PUBLISHED` (needs approval).
 
-## 3. Playtesting
+## 3. The Midnight Blueprint is archived and unfinished
 
-No case has been played through by this work. Everything claimed about difficulty,
-pacing and question fairness rests on reading the content, plus the automated gates.
-The most valuable next step is one recorded playthrough per case.
+3 questions, 2 suspects, `ARCHIVED`, cover present, scene rows still `.svg`.
+Decide whether to finish it or leave it archived.
 
-## 4. Questions authored directly in production
+## 4. Playtesting is one case deep
 
-The 40 fourth options that turned every three-option question into a four-option
-question exist in production rows and are listed by id in the changelog, but they
-are not in a migration: `0051` only carries the reproducible part (true/false option
-pairs and contiguous option ids). A database rebuilt from `supabase/migrations`
-alone would need those 40 option texts reapplied before gate 5 passes. Fixing this
-properly means dumping those rows into a `0052` insert/update block.
+`the-missing-trophy` was played end to end in the deployed app (9/9 answers, 185 points,
+solution screen, reload persistence, Arabic RTL). The other 11 published cases, the
+evidence-link board write path and the accusation/verdict panel have not been exercised
+through the UI — the verdict path is covered only by `supabase/tests/detective_room_307.sql`.
 
-## 5. CI results not read back
+## 5. A from-scratch rebuild has no case library
 
-Workflows were triggered by the push to `main`; the live site and its assets were
-verified over HTTP, but the SQL-tests job conclusion and the APK build were not
-inspected, and `npm run build` / unit tests were not run locally after merging
-upstream's `imageUrl` refactor.
+Resolved for the question repair: `supabase/migrations/0052_detective_question_options_rebalancing.sql`
+now carries the 96 affected question rows and is replay-tested
+(`supabase/tests/run_0052_replay.sh`). Still open: cases, scenes, evidence, suspects,
+solutions and confrontations exist only as production rows, so a database rebuilt from
+`supabase/migrations` has zero cases and the content gates pass trivially there.
 
-## 6. Local migration harness
+## 6. CI and the local harness — closed
 
-`sh supabase/tests/run_all.sh t` was last run green **before** `0050` was edited
-(`FORENSIC`/`DOCUMENT` → `FACT`, hint penalties to negative) and before `0051`
-and the gate changes. Those edits are small and were applied to production
-successfully, but the harness has not been re-run against the final tree in this
-session.
+* CI read from the GitHub API: SQL tests, Cloudflare Pages Production (unit tests + build +
+  deploy steps) and Android APK all `success` for `5e8e3a5` and `b8533ff`.
+* `sh supabase/tests/run_all.sh t` re-run on the final tree: exit 0, eight gates pass.
+* `npm test` 239 passed, `npm run build` exit 0.
 
-## 7. Evidence coverage
+## 7. The archived test case has no cover
 
-All 143 evidence rows carry bilingual public text, but the English descriptions for
-the older cases came from the original content, not a rewrite. If the product wants
-the same voice as the new cases everywhere, another pass over the 12 cases'
-evidence prose is worth doing.
+`test-mwx3ongl` is `ARCHIVED` with `cover_image_path = NULL`. Harmless; set a cover or
+leave it.
+
+## 8. Evidence prose in the older cases
+
+All 143 evidence rows carry bilingual public text, but the English descriptions of the ten
+older cases came from the original content, not a rewrite. A voice pass is optional.

@@ -48,3 +48,12 @@ and the repository `MahmouddFouadd/Puzzle-Game`.
 * Case playthrough inside the running app: **not performed** (no browser session
   was used to play a case start to finish).
 * Images: produced with the built-in image generator, **not with Canva**.
+
+---
+
+## Follow-up — 2026-11-30
+
+The verification and reproducibility gaps recorded here are closed or explicitly listed in
+`DETECTIVE_FINAL_ACCEPTANCE_REPORT.md`: migration `0052` plus a replay test, a full image
+manifest, the SQL harness and unit tests re-run, CI conclusions read from the API, and one
+published case played end to end. `DETECTIVE_REMAINING_ISSUES.md` lists what is left.
