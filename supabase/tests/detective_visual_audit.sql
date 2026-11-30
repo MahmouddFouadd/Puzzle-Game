@@ -122,6 +122,52 @@ begin
   if m <> 0 then raise exception 'FAIL a refused commit left audit rows'; end if;
   raise notice 'ok a stale review is refused and writes nothing';
 
+  -- ------------------------------------------------------------------ null / missing old coordinates
+  -- A JSON null (or an omitted key) reaches the function as SQL NULL. If it were allowed through,
+  -- "round(current, 3) <> round(NULL, 3)" is NULL and the OR chain never becomes true, so the
+  -- stale check in step 6 would be skipped. Every field is rejected before that comparison, and
+  -- nothing is written.
+  declare
+    v_fields constant text[] := array['old_x','old_y','old_width','old_height'];
+    v_field text;
+    v_mode text;
+    v_item jsonb;
+    v_before int;
+    v_after int;
+    v_x numeric;
+    v_y numeric;
+  begin
+    foreach v_field in array v_fields loop
+      foreach v_mode in array array['missing','null'] loop
+        v_item := jsonb_build_object(
+          'evidence_id', E1, 'old_x', 20, 'old_y', 12, 'old_width', 10, 'old_height', 8,
+          'x', 50, 'y', 50, 'width', 10, 'height', 10, 'status', 'CORRECTED', 'note', null,
+          'old_image_path', OLD_IMAGE);
+        if v_mode = 'missing' then
+          v_item := v_item - v_field;
+        else
+          v_item := jsonb_set(v_item, array[v_field], 'null'::jsonb);
+        end if;
+
+        select count(*) into v_before from public.detective_evidence_audit where case_id = C;
+        begin
+          perform public.detective_audit_commit(C, S, gen_random_uuid(), null, jsonb_build_array(v_item));
+          raise exception 'FAIL a % old % was accepted', v_mode, v_field;
+        exception when others then
+          if sqlerrm <> 'audit_item_invalid' then raise; end if;
+        end;
+        select count(*) into v_after from public.detective_evidence_audit where case_id = C;
+        if v_after <> v_before then raise exception 'FAIL a % old % wrote an audit row', v_mode, v_field; end if;
+        select x, y into v_x, v_y from public.detective_evidence where id = E1;
+        if v_x <> 20 or v_y <> 12 then
+          raise exception 'FAIL a % old % changed the hotspot to %,%', v_mode, v_field, v_x, v_y;
+        end if;
+        raise notice 'ok a % old % is rejected as audit_item_invalid', v_mode, v_field;
+      end loop;
+    end loop;
+    raise notice 'ok every missing or null old coordinate is refused before the stale comparison';
+  end;
+
   -- ------------------------------------------------------------------ validation and atomicity
   begin
     perform public.detective_audit_commit(C, S, B3, NEW_IMAGE, jsonb_build_array(

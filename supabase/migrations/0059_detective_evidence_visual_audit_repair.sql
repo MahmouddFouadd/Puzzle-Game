@@ -286,6 +286,12 @@ begin
       raise exception 'audit_status_invalid';
     end if;
     if v_x is null or v_y is null or v_w is null or v_h is null then raise exception 'audit_item_invalid'; end if;
+    -- A missing key or a JSON null arrives here as SQL NULL. "current <> NULL" is NULL, so a NULL
+    -- old coordinate would make the stale comparison below evaluate to NULL and never raise:
+    -- the concurrency check would be skipped instead of failing. Reject it as invalid input.
+    if v_old_x is null or v_old_y is null or v_old_w is null or v_old_h is null then
+      raise exception 'audit_item_invalid';
+    end if;
     if v_w <= 0 or v_h <= 0 then raise exception 'audit_zero_size'; end if;
     if v_x < 0 or v_y < 0 or v_w > 100 or v_h > 100 or v_x + v_w > 100.001 or v_y + v_h > 100.001 then
       raise exception 'audit_out_of_bounds';
