@@ -525,6 +525,30 @@ begin
     raise notice 'ok the publish gate rejects out-of-bounds and untappable hotspots, at the shared tolerance, without writing';
   end;
 
+  -- ----------------------------------- missing close-up warning (0062, advisory only)
+  declare
+    v_zoom text;
+  begin
+    -- The fixture's own evidence had no close-ups; a review warning must not become an error.
+    update public.detective_evidence set zoom_image_path = 'media/detective/audit/zoom-' || evidence_key || '.webp' where scene_id = S;
+    r := public.validate_detective_case(C);
+    if exists (select 1 from jsonb_array_elements(r->'warnings') w where w->>'code' = 'missing_zoom_image') then
+      raise exception 'FAIL a scene with close-ups still warned about missing zoom images';
+    end if;
+
+    select zoom_image_path into v_zoom from public.detective_evidence where id = E1;
+    update public.detective_evidence set zoom_image_path = null where id = E1;
+    r := public.validate_detective_case(C);
+    if not exists (select 1 from jsonb_array_elements(r->'warnings') w where w->>'code' = 'missing_zoom_image') then
+      raise exception 'FAIL a missing close-up was not reported as a warning';
+    end if;
+    if exists (select 1 from jsonb_array_elements(r->'errors') e where e->>'code' = 'missing_zoom_image') then
+      raise exception 'FAIL a missing close-up blocked publishing as an error';
+    end if;
+    update public.detective_evidence set zoom_image_path = v_zoom where id = E1;
+    raise notice 'ok a missing close-up is an advisory warning, never a publish error';
+  end;
+
   -- --------------------------------- 0029 hybrid validator regressions (0060 must not drop these)
   declare
     C2 uuid := gen_random_uuid();
@@ -548,11 +572,11 @@ begin
     insert into public.detective_scenes(id, version_id, position, title, title_ar, image_path) values
       (S2, V2, 1, 'One', 'واحد', 'media/detective/validator/one.webp'),
       (S3, V2, 2, 'Two', 'اثنان', 'media/detective/validator/two.webp');
-    insert into public.detective_evidence(id, scene_id, evidence_key, internal_title, public_title, public_title_ar, x, y, width, height) values
-      (EA, S2, 'va', 'A', 'A', 'أ', 10, 10, 10, 10),
-      (EB, S2, 'vb', 'B', 'B', 'ب', 30, 10, 10, 10),
-      (EC, S2, 'vc', 'C', 'C', 'ج', 50, 10, 10, 10),
-      (ED, S3, 'vd', 'D', 'D', 'د', 10, 10, 10, 10);
+    insert into public.detective_evidence(id, scene_id, evidence_key, internal_title, public_title, public_title_ar, x, y, width, height, zoom_image_path) values
+      (EA, S2, 'va', 'A', 'A', 'أ', 10, 10, 10, 10, 'media/detective/validator/zoom-va.webp'),
+      (EB, S2, 'vb', 'B', 'B', 'ب', 30, 10, 10, 10, 'media/detective/validator/zoom-vb.webp'),
+      (EC, S2, 'vc', 'C', 'C', 'ج', 50, 10, 10, 10, 'media/detective/validator/zoom-vc.webp'),
+      (ED, S3, 'vd', 'D', 'D', 'د', 10, 10, 10, 10, 'media/detective/validator/zoom-vd.webp');
     insert into public.detective_stages(id, version_id, stage_key, position, title, title_ar)
       values (ST2, V2, 'stage-1', 1, 'Stage', 'مرحلة');
     insert into public.detective_questions(id, version_id, stage_id, question_type, prompt, prompt_ar)

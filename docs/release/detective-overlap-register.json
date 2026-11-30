@@ -1,0 +1,20 @@
+{
+  "note": "Production geometric intersections reported on 2026-11-30, relative to the smaller hotspot. The reportedPriority is the human triage label from the audit brief; severity below is recomputed from the documented thresholds (critical >= 30, high >= 20, medium >= 10). Two brief labels (23.57% and 20.11%) are therefore High under the threshold policy, not Critical. A pair is a review priority, never proof of a defect.",
+  "thresholds": { "critical": 30, "high": 20, "medium": 10 },
+  "pairs": [
+    { "case": "The Midnight Blueprint", "scene": "The Garden Route", "aKey": "wet-trail", "bKey": "copied-shed-key-trace", "overlapPercent": 44.11, "reportedPriority": "critical", "severity": "critical" },
+    { "case": "The Locked Room", "scene": "Old Mansion Library", "aKey": "desk-book", "bKey": "desk-knife", "overlapPercent": 38.18, "reportedPriority": "critical", "severity": "critical" },
+    { "case": "The Locked Room", "scene": "Bookshelf and Dust Trail", "aKey": "moved-shelf", "bKey": "dust-trail", "overlapPercent": 23.57, "reportedPriority": "critical", "severity": "high" },
+    { "case": "File Number 09", "scene": "IT Service Station", "aKey": "shared_workstation", "bKey": "network_service_rack", "overlapPercent": 20.11, "reportedPriority": "critical", "severity": "high" },
+    { "case": "The Locked Room", "scene": "Bookshelf and Dust Trail", "aKey": "family-photo", "bKey": "dust-trail", "overlapPercent": 17.14, "reportedPriority": "medium", "severity": "medium" },
+    { "case": "The Midnight Blueprint", "scene": "The Sealed Study", "aKey": "gold-seal", "bKey": "locked-window", "overlapPercent": 17.05, "reportedPriority": "medium", "severity": "medium" },
+    { "case": "The Missing Observatory Lens", "scene": "Observatory Dome", "aKey": "lens-shard", "bKey": "empty-cradle", "overlapPercent": 15.38, "reportedPriority": "medium", "severity": "medium" },
+    { "case": "File Number 09", "scene": "Quality Control Lab", "aKey": "printed_generic_report", "bKey": "multiple_prints_cup", "overlapPercent": 11.11, "reportedPriority": "medium", "severity": "medium" },
+    { "case": "The Blue Ring Heist", "scene": "The Restoration Workshop", "aKey": "restorer_gloves", "bKey": "altered_manifest", "overlapPercent": 10.94, "reportedPriority": "medium", "severity": "medium" },
+    { "case": "File Number 09", "scene": "Quality Control Lab", "aKey": "removable_media", "bKey": "multiple_prints_cup", "overlapPercent": 6.67, "reportedPriority": "low", "severity": "low" },
+    { "case": "The Locked Room", "scene": "Broken Window Latch", "aKey": "dust-floor", "bKey": "missing-key", "overlapPercent": 6.48, "reportedPriority": "low", "severity": "low" },
+    { "case": "The Clock That Stopped at 8:17", "scene": "The Restoration Workshop", "aKey": "service_order", "bKey": "clock_service_key", "overlapPercent": 6.27, "reportedPriority": "low", "severity": "low" },
+    { "case": "The Missing Observatory Lens", "scene": "Observatory Dome", "aKey": "night-log", "bKey": "parked-mount", "overlapPercent": 3.7, "reportedPriority": "low", "severity": "low" },
+    { "case": "The Vanishing Blue Moonflower Seed", "scene": "The Greenhouse Records Bench", "aKey": "humidity_log", "bKey": "signed_transfer_slip", "overlapPercent": 3.35, "reportedPriority": "low", "severity": "low" }
+  ]
+}
