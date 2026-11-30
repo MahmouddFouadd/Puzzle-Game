@@ -22,6 +22,7 @@ describe('audit table', () => {
     expect(html).toContain('dir="ltr"')
     expect(html).toContain('Evidence')
     expect(html).toContain('Completion')
+    expect(html).toContain('Missing images')
     expect(html).toContain('The Sealed Manor')
     expect(html).toContain('Draft')
     expect(html).toContain('66.7')
@@ -38,12 +39,16 @@ describe('audit table', () => {
     expect(html).toContain('66.7')
   })
 
-  it('summarizes the platform bilingually', () => {
+  it('summarizes the platform bilingually with the correct and corrected totals', () => {
     const en = renderToString(<AuditSummaryCards rows={rows} ar={false} />)
     expect(en).toContain('Needs review')
     expect(en).toContain('Load errors')
+    expect(en).toContain('>Correct<')
+    expect(en).toContain('>Corrected<')
     const ar = renderToString(<AuditSummaryCards rows={rows} ar />)
     expect(ar).toContain('محتاجة مراجعة')
     expect(ar).toContain('مش بتحمّل')
+    expect(ar).toContain('صحيحة')
+    expect(ar).toContain('اتصححت')
   })
 })

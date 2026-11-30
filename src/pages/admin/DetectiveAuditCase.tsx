@@ -19,6 +19,7 @@ export default function DetectiveAuditCase() {
 
   const load = useCallback(async () => {
     if (!caseId) return
+    setError('')
     try {
       const data = await loadAuditCase(caseId)
       setDetail(data)
@@ -47,10 +48,12 @@ export default function DetectiveAuditCase() {
     evidence: acc.evidence + s.audit.evidenceCount,
     reviewed: acc.reviewed + s.audit.reviewed,
     needs: acc.needs + s.audit.needsReview,
+    correct: acc.correct + s.audit.correct,
+    corrected: acc.corrected + s.audit.corrected,
     notVisible: acc.notVisible + s.audit.notVisible,
     replacement: acc.replacement + s.audit.imageReplacement,
     manual: acc.manual + s.audit.manualReview
-  }), { evidence: 0, reviewed: 0, needs: 0, notVisible: 0, replacement: 0, manual: 0 }), [scenes])
+  }), { evidence: 0, reviewed: 0, needs: 0, correct: 0, corrected: 0, notVisible: 0, replacement: 0, manual: 0 }), [scenes])
 
   return (
     <div className="space-y-5" dir={ar ? 'rtl' : 'ltr'}>
@@ -82,11 +85,13 @@ export default function DetectiveAuditCase() {
 
       {detail && detail.version && (
         <>
-          <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4 lg:grid-cols-8">
             {[
               [ar ? 'الأدلة' : 'Evidence', totals.evidence],
               [ar ? 'اتراجعت' : 'Reviewed', totals.reviewed],
               [ar ? 'محتاجة مراجعة' : 'Needs review', totals.needs],
+              [ar ? 'صحيحة' : 'Correct', totals.correct],
+              [ar ? 'اتصححت' : 'Corrected', totals.corrected],
               [ar ? 'مش ظاهرة' : 'Not visible', totals.notVisible],
               [ar ? 'صور بديلة' : 'Image replace', totals.replacement],
               [ar ? 'مراجعة يدوية' : 'Manual review', totals.manual]
@@ -135,6 +140,7 @@ export default function DetectiveAuditCase() {
                 scene={current.scene}
                 evidence={currentEvidence}
                 ar={ar}
+                published={detail.case.status === 'PUBLISHED'}
                 onCommitted={load}
               />
             </section>

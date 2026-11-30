@@ -377,6 +377,37 @@ export function toAuditDrafts(items: AuditEvidenceInput[], imagePath: string): A
   }))
 }
 
+/**
+ * Every visual decision belongs to the image it was made on. Staging a replacement image therefore
+ * clears the statuses: the reviewer has to look at the new picture before approving anything.
+ * Notes are kept because they usually still describe the object, not the old pixels.
+ */
+export function resetReviewsForImage(drafts: AuditDraft[]): AuditDraft[] {
+  return drafts.map((d) => ({ ...d, status: 'UNREVIEWED' }))
+}
+
+/** Case-insensitive evidence search over both titles, the key and both descriptions. */
+export function filterEvidence<T extends {
+  evidence_key?: string | null
+  public_title?: string | null
+  public_title_ar?: string | null
+  public_description?: string | null
+  public_description_ar?: string | null
+}>(items: T[], query: string): T[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return items
+  return items.filter((i) => [i.evidence_key, i.public_title, i.public_title_ar, i.public_description, i.public_description_ar]
+    .some((v) => (v ?? '').toLowerCase().includes(q)))
+}
+
+/** Next/previous id in a list, stopping at the ends instead of wrapping to the other side. */
+export function neighbourId(ids: string[], current: string | null, delta: 1 | -1): string | null {
+  if (!ids.length) return null
+  const index = current ? ids.indexOf(current) : -1
+  if (index < 0) return ids[delta > 0 ? 0 : ids.length - 1]
+  return ids[Math.min(ids.length - 1, Math.max(0, index + delta))] ?? null
+}
+
 export type AuditChange = {
   evidenceId: string
   titleAr: string
@@ -434,9 +465,19 @@ export function buildChanges(items: AuditEvidenceInput[], drafts: AuditDraft[]):
 }
 
 /** Blocking problems. Anything listed here stops the commit instead of guessing. */
-export function commitProblems(items: AuditEvidenceInput[], drafts: AuditDraft[], _pendingImage: string | null = null, _currentImage = ''): CommitProblem[] {
+export function commitProblems(items: AuditEvidenceInput[], drafts: AuditDraft[], pendingImage: string | null = null, _currentImage = ''): CommitProblem[] {
   const out: CommitProblem[] = []
   const original = new Map(items.map((i) => [i.id, i]))
+  // A replacement image moves the ground under every hotspot: the commit must carry a fresh
+  // decision for all of them, because the server records those decisions against the new image.
+  if (pendingImage && drafts.some((d) => d.status === 'UNREVIEWED')) {
+    const waiting = drafts.filter((d) => d.status === 'UNREVIEWED').length
+    out.push({
+      evidenceId: null,
+      ar: `الصورة بديلة: راجع كل الأدلة (${waiting}) على الصورة الجديدة قبل الحفظ`,
+      en: `Replacement image: review all ${waiting} remaining evidence item(s) on the new image before committing`
+    })
+  }
   for (const d of drafts) {
     const before = original.get(d.id)
     if (!before) continue
@@ -475,10 +516,6 @@ export function buildCommitItems(items: AuditEvidenceInput[], drafts: AuditDraft
       old_image_path: currentImage
     }
   })
-}
-
-export function hasUnreviewed(items: AuditEvidenceInput[]): number {
-  return items.filter((i) => !isReviewCurrent(i.review ?? null, '')).length
 }
 
 // ---------------------------------------------------------------------------
