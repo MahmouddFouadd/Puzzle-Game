@@ -407,7 +407,9 @@ export default function DetectiveSession() {
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" onClick={() => setReveal(null)}>
           <div className="det-file bk-pop w-full max-w-sm space-y-2" onClick={(e) => e.stopPropagation()}>
             {typeof reveal.points === 'number' && <div className="flex items-center justify-between"><span className="det-stamp">{ar ? 'تم اكتشاف دليل جديد!' : 'New evidence found!'}</span><b className="det-points text-[#0f766e]" dir="ltr">+{reveal.points}</b></div>}
-            {revealScene && <div className="flex justify-center"><div className="det-lens"><EvidenceCrop src={imageUrl(revealScene.image_path)} box={reveal} maxW={300} maxH={170} /></div></div>}
+            {revealScene && <div className="flex justify-center"><div className="det-lens">{reveal.zoom_image_path
+              ? <img src={imageUrl(reveal.zoom_image_path)} alt={ar ? reveal.public_title_ar : reveal.public_title} loading="lazy" className="max-h-[170px] w-auto rounded-xl object-cover" />
+              : <EvidenceCrop src={imageUrl(revealScene.image_path)} box={reveal} maxW={300} maxH={170} />}</div></div>}
             <h2 className="font-display text-2xl font-bold">🔎 {ar ? reveal.public_title_ar : reveal.public_title}</h2>
             <p>{ar ? reveal.public_description_ar : reveal.public_description}</p>
             <p className="text-xs">{ar ? 'التصنيف: ' : 'Type: '}<b>{(CLASS_LABEL[reveal.classification] ?? [reveal.classification, reveal.classification])[ar ? 0 : 1]}</b> · {ar ? 'الأهمية' : 'Importance'} {'●'.repeat(reveal.importance)}</p>
