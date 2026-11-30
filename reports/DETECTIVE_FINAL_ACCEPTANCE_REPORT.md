@@ -135,7 +135,7 @@ export plus a HEAD/GET against the live site.
   the SPA shell (`200 text/html`); the leading `/` also broke gate 2. Both rows now hold
   `media/detective/the-missing-observatory-lens-mx0byx21/scene-{1,2}.jpg` and the audit
   returns `200 image/jpeg` at 155 245 / 154 022 bytes, equal to the files in the repository.
-  The durable repair is `supabase/migrations/0053_detective_observatory_scene_paths.sql`
+  The durable repair is `supabase/migrations/0054_detective_observatory_scene_paths.sql`
   (guarded, re-runnable; applied to production, second run `UPDATE 0`). The case is still
   `DRAFT`.
 - **2 orphaned files**: `the-midnight-blueprint/scene-{1,2}.jpg` — present in the
@@ -186,7 +186,7 @@ Screenshots: `reports/evidence/trophy-report-en.png`, `reports/evidence/trophy-r
   `the-missing-observatory-lens-mx0byx21` (and for the archived blueprint) returns
   "هذه القضية غير متاحة / This case is not available" and offers no start button.
 - **PARTIALLY VERIFIED — the observatory draft.** Its two scene pointers were fixed on
-  2026-11-30 and now resolve (`supabase/migrations/0053_detective_observatory_scene_paths.sql`),
+  2026-11-30 and now resolve (`supabase/migrations/0054_detective_observatory_scene_paths.sql`),
   but the case still needs a play-through and approval before it can be published.
 - **NOT VERIFIED — playing either draft.** They cannot be played without publishing, and
   publication needs explicit approval. Both stay `DRAFT`.
@@ -208,7 +208,7 @@ Screenshots: `reports/evidence/trophy-report-en.png`, `reports/evidence/trophy-r
 ## 8. Remaining blockers (human decision)
 
 1. ~~**Observatory scene paths**~~ — **fixed 2026-11-30**: applied
-   `supabase/migrations/0053_detective_observatory_scene_paths.sql` to production and re-ran
+   `supabase/migrations/0054_detective_observatory_scene_paths.sql` to production and re-ran
    the audit; 110/111 references now resolve and both scenes serve `200 image/jpeg`.
 2. **Publish the two drafts** — requires approval, plus one recorded playthrough each.
 3. **`the-midnight-blueprint`** — archived and unfinished (3 questions, 2 suspects).
@@ -222,7 +222,7 @@ Screenshots: `reports/evidence/trophy-report-en.png`, `reports/evidence/trophy-r
 | Item | Value |
 | --- | --- |
 | Migration | `supabase/migrations/0052_detective_question_options_rebalancing.sql` |
-| Scene-path repair (2026-11-30) | `supabase/migrations/0053_detective_observatory_scene_paths.sql`, applied to production via SQL |
+| Scene-path repair (2026-11-30) | `supabase/migrations/0054_detective_observatory_scene_paths.sql`, applied to production via SQL |
 | Commit that added it (with the replay test, audit script, manifest and these reports) | `e5b601d` |
 | Merge into `main` | `1b5790c` (`ea2277b..1b5790c`, pushed to `main`) |
 | Verified CI commits | `5e8e3a52586d01c1eb8bf642f0053a09c26d26ea`, `b8533ff43beb19804bcee1e9b3daed0bcd02c44e` |

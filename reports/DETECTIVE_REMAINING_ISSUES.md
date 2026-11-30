@@ -10,7 +10,7 @@ Updated 2026-11-30 after the verification and reproducibility phase. Full eviden
 site answers those routes with the SPA shell, `200 text/html`), and the leading `/` violated
 gate 2. Both rows now point at `media/detective/the-missing-observatory-lens-mx0byx21/scene-{1,2}.jpg`.
 
-* The repair is `supabase/migrations/0053_detective_observatory_scene_paths.sql`: two
+* The repair is `supabase/migrations/0054_detective_observatory_scene_paths.sql`: two
   updates keyed by scene id, guarded on the current value, so re-running is a no-op. It was
   applied to production on 2026-11-30 (second run: `UPDATE 0`).
 * Re-running `sh scripts/audit_detective_images.sh` resolves both rows: `200 image/jpeg`,

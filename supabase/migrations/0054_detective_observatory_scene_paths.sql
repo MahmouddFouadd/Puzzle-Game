@@ -1,4 +1,4 @@
--- 0053_detective_observatory_scene_paths.sql
+-- 0054_detective_observatory_scene_paths.sql
 -- Repairs the two scene images of "The Missing Observatory Lens"
 -- (case a3df48bb-ab3d-4725-8d9d-7dd58e10d0d5, DRAFT).
 --
