@@ -173,6 +173,9 @@ begin
     perform public.detective_audit_commit(C, S, B3, NEW_IMAGE, jsonb_build_array(
       jsonb_build_object('evidence_id', E1, 'old_x', 20, 'old_y', 12, 'old_width', 10, 'old_height', 8,
                          'x', 95, 'y', 12, 'width', 10, 'height', 8, 'status', 'CORRECTED', 'note', null,
+                         'old_image_path', OLD_IMAGE),
+      jsonb_build_object('evidence_id', E2, 'old_x', 40, 'old_y', 40, 'old_width', 10, 'old_height', 10,
+                         'x', 40, 'y', 40, 'width', 10, 'height', 10, 'status', 'CORRECT', 'note', null,
                          'old_image_path', OLD_IMAGE)));
     raise exception 'FAIL an out-of-bounds hotspot was accepted';
   exception when others then
@@ -214,23 +217,66 @@ begin
   raise notice 'ok an invisible object is marked without inventing a new hotspot position';
 
   -- ------------------------------------------------------------------ image replacement
+  -- The RPC stamps every review in the batch with the new image, so a partial batch would approve
+  -- evidence the reviewer skipped. It must be refused before the scene row or any review is written.
+  declare
+    v_batches_before int;
+    v_reviews_before int;
+  begin
+    select count(*) into v_batches_before from public.detective_audit_batches where case_id = C;
+    select count(*) into v_reviews_before from public.detective_evidence_reviews where case_id = C;
+    begin
+      perform public.detective_audit_commit(C, S, gen_random_uuid(), NEW_IMAGE, jsonb_build_array(
+        jsonb_build_object('evidence_id', E1, 'old_x', 20, 'old_y', 12, 'old_width', 10, 'old_height', 8,
+                           'x', 22, 'y', 14, 'width', 9, 'height', 8, 'status', 'CORRECTED', 'note', 're-placed on the new art',
+                           'old_image_path', OLD_IMAGE)));
+      raise exception 'FAIL a partial image replacement was accepted';
+    exception when others then
+      if sqlerrm <> 'audit_image_replacement_incomplete' then raise; end if;
+    end;
+    select image_path into img from public.detective_scenes where id = S;
+    if img <> OLD_IMAGE then raise exception 'FAIL a refused image replacement still changed the scene image (%)', img; end if;
+    select count(*) into m from public.detective_audit_batches where case_id = C;
+    if m <> v_batches_before then raise exception 'FAIL a refused image replacement left a batch row'; end if;
+    select count(*) into m from public.detective_evidence_reviews where case_id = C;
+    if m <> v_reviews_before then raise exception 'FAIL a refused image replacement wrote a review'; end if;
+    select x into n from public.detective_evidence where id = E1;
+    if n <> 20 then raise exception 'FAIL a refused image replacement moved a hotspot (%)', n; end if;
+    raise notice 'ok a partial image replacement is refused and writes nothing';
+  end;
+
   r := public.detective_audit_commit(C, S, B6, NEW_IMAGE, jsonb_build_array(
     jsonb_build_object('evidence_id', E1, 'old_x', 20, 'old_y', 12, 'old_width', 10, 'old_height', 8,
                        'x', 22, 'y', 14, 'width', 9, 'height', 8, 'status', 'CORRECTED', 'note', 're-placed on the new art',
+                       'old_image_path', OLD_IMAGE),
+    jsonb_build_object('evidence_id', E2, 'old_x', 40, 'old_y', 40, 'old_width', 10, 'old_height', 10,
+                       'x', 40, 'y', 40, 'width', 10, 'height', 10, 'status', 'CORRECT', 'note', 'still correct on the new art',
                        'old_image_path', OLD_IMAGE)));
   if not (r->>'image_changed')::boolean then raise exception 'FAIL image change was not reported'; end if;
+  if (r->>'items')::int <> 2 then raise exception 'FAIL a complete replacement did not review the whole scene'; end if;
   select image_path into img from public.detective_scenes where id = S;
   if img <> NEW_IMAGE then raise exception 'FAIL scene image not replaced (%)', img; end if;
   select count(*) into m from public.detective_evidence_audit
     where batch_id = B6 and old_image_path = OLD_IMAGE and new_image_path = NEW_IMAGE;
-  if m <> 1 then raise exception 'FAIL audit trail did not record the image path change'; end if;
+  if m <> 2 then raise exception 'FAIL audit trail did not record the image path change for both items (%)', m; end if;
   select count(*) into m from public.detective_evidence_reviews
     where evidence_id = E1 and image_path_at_review = NEW_IMAGE and reviewed_x = 22 and reviewed_y = 14;
   if m <> 1 then raise exception 'FAIL review state did not record the new image and coordinates'; end if;
   select (x->>'reviewed')::int into m from jsonb_array_elements(public.detective_audit_overview()) x where x->>'case_id' = C::text;
-  if m <> 1 then raise exception 'FAIL overview reviewed after image change %', m; end if;
+  if m <> 2 then raise exception 'FAIL overview reviewed after image change %', m; end if;
   select (x->>'needs_review')::int into m from jsonb_array_elements(public.detective_audit_overview()) x where x->>'case_id' = C::text;
-  if m <> 1 then raise exception 'FAIL overview did not flag the stale review after image change %', m; end if;
+  if m <> 0 then raise exception 'FAIL a complete replacement still left items needing review %', m; end if;
+
+  -- An image swapped outside the RPC (case editor) must make every earlier review stale again.
+  update public.detective_scenes set image_path = 'media/detective/audit/scene-out-of-band.webp' where id = S;
+  select (x->>'reviewed')::int into m from jsonb_array_elements(public.detective_audit_overview()) x where x->>'case_id' = C::text;
+  if m <> 0 then raise exception 'FAIL an out-of-band image change kept % reviews current', m; end if;
+  select (x->>'needs_review')::int into m from jsonb_array_elements(public.detective_audit_overview()) x where x->>'case_id' = C::text;
+  if m <> 2 then raise exception 'FAIL an out-of-band image change did not flag % items', m; end if;
+  update public.detective_scenes set image_path = NEW_IMAGE where id = S;
+  select (x->>'reviewed')::int into m from jsonb_array_elements(public.detective_audit_overview()) x where x->>'case_id' = C::text;
+  if m <> 2 then raise exception 'FAIL restoring the image did not restore current reviews %', m; end if;
+  raise notice 'ok an out-of-band image change makes every earlier review stale';
 
   -- A hotspot may stay in the same place on the new art; a fresh review makes it current again.
   r := public.detective_audit_commit(C, S, B7, NEW_IMAGE, jsonb_build_array(
@@ -243,19 +289,66 @@ begin
   raise notice 'ok replacing the scene image keeps evidence ids and makes stale reviews come back for re-verification';
 
   -- ------------------------------------------------------------ publish geometry gate (0060)
-  insert into public.detective_evidence(scene_id, evidence_key, internal_title, public_title, public_title_ar, x, y, width, height)
-    values (S, 'gate_edge', 'Edge', 'Edge', 'حافة', 95, 10, 10, 10);
-  r := public.validate_detective_case(C);
-  if not exists (select 1 from jsonb_array_elements(r->'errors') e where e->>'code' = 'hotspot_out_of_bounds') then
-    raise exception 'FAIL the publish gate accepted a hotspot past the right edge';
-  end if;
-  update public.detective_evidence set x = 50, y = 50, width = 1, height = 1 where scene_id = S and evidence_key = 'gate_edge';
-  r := public.validate_detective_case(C);
-  if not exists (select 1 from jsonb_array_elements(r->'errors') e where e->>'code' = 'hotspot_too_small') then
-    raise exception 'FAIL the publish gate accepted a 1x1 hotspot';
-  end if;
-  delete from public.detective_evidence where scene_id = S and evidence_key = 'gate_edge';
-  raise notice 'ok the publish gate rejects out-of-bounds and untappable hotspots';
+  declare
+    v_case_status text;
+    v_gate_x numeric;
+  begin
+    insert into public.detective_evidence(scene_id, evidence_key, internal_title, public_title, public_title_ar, x, y, width, height)
+      values (S, 'gate_edge', 'Edge', 'Edge', 'حافة', 0, 0, 10, 10);
+    r := public.validate_detective_case(C);
+    if exists (select 1 from jsonb_array_elements(r->'errors') e where e->>'code' in ('hotspot_out_of_bounds','hotspot_too_small')) then
+      raise exception 'FAIL the publish gate rejected a valid hotspot';
+    end if;
+
+    update public.detective_evidence set x = 95 where scene_id = S and evidence_key = 'gate_edge';
+    r := public.validate_detective_case(C);
+    if not exists (select 1 from jsonb_array_elements(r->'errors') e where e->>'code' = 'hotspot_out_of_bounds') then
+      raise exception 'FAIL the publish gate accepted a hotspot past the right edge';
+    end if;
+
+    -- 100.001 is the tolerance the commit RPC and the editor use; the gate must not be stricter.
+    update public.detective_evidence set x = 90.001 where scene_id = S and evidence_key = 'gate_edge';
+    r := public.validate_detective_case(C);
+    if exists (select 1 from jsonb_array_elements(r->'errors') e where e->>'code' = 'hotspot_out_of_bounds') then
+      raise exception 'FAIL the publish gate rejected the shared 100.001 tolerance';
+    end if;
+    update public.detective_evidence set x = 90.002 where scene_id = S and evidence_key = 'gate_edge';
+    r := public.validate_detective_case(C);
+    if not exists (select 1 from jsonb_array_elements(r->'errors') e where e->>'code' = 'hotspot_out_of_bounds') then
+      raise exception 'FAIL the publish gate accepted a hotspot past the bottom-right tolerance';
+    end if;
+
+    update public.detective_evidence set x = 10, y = 95 where scene_id = S and evidence_key = 'gate_edge';
+    r := public.validate_detective_case(C);
+    if not exists (select 1 from jsonb_array_elements(r->'errors') e where e->>'code' = 'hotspot_out_of_bounds') then
+      raise exception 'FAIL the publish gate accepted a hotspot past the bottom edge';
+    end if;
+
+    update public.detective_evidence set y = 10, width = 2, height = 2 where scene_id = S and evidence_key = 'gate_edge';
+    r := public.validate_detective_case(C);
+    if exists (select 1 from jsonb_array_elements(r->'errors') e where e->>'code' = 'hotspot_too_small') then
+      raise exception 'FAIL the publish gate rejected a 2x2 hotspot';
+    end if;
+    update public.detective_evidence set width = 1.999, height = 2 where scene_id = S and evidence_key = 'gate_edge';
+    r := public.validate_detective_case(C);
+    if not exists (select 1 from jsonb_array_elements(r->'errors') e where e->>'code' = 'hotspot_too_small') then
+      raise exception 'FAIL the publish gate accepted a sub-2%% wide hotspot';
+    end if;
+
+    -- validate_detective_case is stable and must never write: nothing may move or change state.
+    select status into v_case_status from public.detective_cases where id = C;
+    select x into v_gate_x from public.detective_evidence where scene_id = S and evidence_key = 'gate_edge';
+    perform public.validate_detective_case(C);
+    if (select status from public.detective_cases where id = C) <> v_case_status then
+      raise exception 'FAIL validate_detective_case changed the case status';
+    end if;
+    if (select x from public.detective_evidence where scene_id = S and evidence_key = 'gate_edge') <> v_gate_x then
+      raise exception 'FAIL validate_detective_case changed a hotspot';
+    end if;
+
+    delete from public.detective_evidence where scene_id = S and evidence_key = 'gate_edge';
+    raise notice 'ok the publish gate rejects out-of-bounds and untappable hotspots, at the shared tolerance, without writing';
+  end;
 
   -- ------------------------------------------------------------------ access control
   perform set_config('app.uid', P::text, false);

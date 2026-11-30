@@ -3,7 +3,7 @@
 **Date:** 2026-11-30
 **Repository:** `MahmouddFouadd/Puzzle-Game`
 **Branch:** `audit/detective-mode-e2e` (from `main` @ `149c79d`, which includes the merged `0059_detective_evidence_visual_audit_repair.sql`)
-**Commit:** `92eef2c` (pushed)
+**Commit:** branch head on `audit/detective-mode-e2e`, pushed with this report (the SQL workflow runs on every push; see §H)
 **Scope:** Detective Mode end-to-end review, Evidence Visual Audit UI repair, publish-gate hardening, tests
 **Production:** https://puzzle-game-652.pages.dev/admin/detective/audit (Supabase ref `zrbvgtqspekxrnnzegwh`) — **not verified from this environment; see §F**
 
@@ -13,10 +13,12 @@
 
 The Detective data model, RPCs, RLS and player pipeline are sound: the five audit objects exist with RLS, direct writes are revoked, both RPCs are `SECURITY DEFINER` with a fixed `search_path` and their own permission check, and every local SQL suite covering packs, hybrid play, Room 307 runtime, grading, payload gating and the audit RPC passes.
 
-Two defects were serious enough to fix:
+Three defects were serious enough to fix, plus one tolerance mismatch found while reviewing them:
 
-1. **Audit integrity (High):** staging a replacement scene image kept the previous review decisions, and `detective_audit_commit` records those decisions against the *new* image. One save could therefore assert “CORRECT” for art nobody had looked at. The workspace now clears every status when an image is staged and refuses to commit a replacement until every evidence item has a fresh decision.
-2. **Publish gate (High):** `validate_detective_case` only checked that `x` and `y` were in `0..100`. A hotspot running past the right/bottom edge, or a 1×1 sliver, could be published into a playable case. Migration `0060` rejects both, with a SQL test that fails on the old function and passes on the new one.
+1. **Audit integrity, client (High):** staging a replacement scene image kept the previous review decisions, and `detective_audit_commit` records those decisions against the *new* image. One save could therefore assert “CORRECT” for art nobody had looked at. The workspace now clears every status when an image is staged and refuses to commit a replacement until every evidence item has a fresh decision.
+2. **Audit integrity, server (High):** the guarantee above lived only in the browser. `detective_audit_commit` (0059) still stamped *any* partial batch with the new image and left the omitted rows merely stale, so a stale client, a script or a crafted request could still launder approvals onto unreviewed art. Migration `0061` re-creates the RPC unchanged except for one guard: an image replacement must carry a decision for every evidence item on the scene, checked before the scene row is written. The UI's existing `audit_image_replacement_incomplete` message was previously unreachable; it is now the error the server returns.
+3. **Publish gate (High):** `validate_detective_case` only checked that `x` and `y` were in `0..100`. A hotspot running past the right/bottom edge, or a 1×1 sliver, could be published into a playable case. Migration `0060` rejects both, with a SQL test that fails on the old function and passes on the new one.
+4. **Tolerance drift (Low):** the editor and the commit RPC accept a right/bottom edge up to `100.001` (float-noise tolerance); the first draft of `0060` rejected anything above `100`. Aligned to `100.001` so the gate is never stricter than the two paths that produce the value.
 
 Remaining content defects are data/visual, not code: the Room 307 `cctv` region is 65.5 × 42 (area 2751 > 2500) and is the single invalid region behind “12 evidence / 11 valid regions”; three published scenes have small overlapping hotspot pairs that can steal a tap. These are left for human visual correction — no coordinates were invented and no evidence was approved.
 
@@ -31,16 +33,19 @@ Remaining content defects are data/visual, not code: the Room 307 `cctv` region 
 - **Reproduction:** open a scene where every item is `CORRECT` → *Replace image* → pick a new file → the sidebar still shows all items green → commit. The RPC writes `image_path_at_review = new image` for the reviewed rows, so the overview counts them as reviewed against art that was never inspected.
 - **Root cause:** `pickImage` only set `pending`; drafts and their statuses were untouched. `commitProblems` ignored the pending image entirely (its parameters were prefixed `_pendingImage`, `_currentImage`).
 - **Fix:** new `resetReviewsForImage()` clears every status but keeps notes and coordinates; staging calls it and resets undo history. `commitProblems()` now takes the pending image and blocks the commit while any item is `UNREVIEWED`, with a bilingual message naming the remaining count. The dialog shows the block before saving.
-- **Tests:** `audit.test.ts` → “clears every status and keeps the reviewer notes…”, “refuses an image replacement until every evidence item has a fresh decision”.
-- **Residual risk (documented, not changed):** the RPC still trusts a client that sends a complete batch. A server-side completeness rule would need the whole 195-line function replaced; it is a recommended follow-up, not required to stop the accidental path.
+- **Tests:** `audit.test.ts` → “clears every status and keeps the reviewer notes…”, “refuses an image replacement until every evidence item has a fresh decision”, and the commit payload now asserted to contain every scene item with the old image path.
+- **Server-side enforcement — `0061_detective_audit_image_replacement_completeness.sql` (added during this review):** 0059 writes review rows as `image_path_at_review = p_image_path` whenever the same call changes the scene image. A partial batch therefore recorded “reviewed against the new art” for rows nobody re-checked, while the rows left out went stale. `0061` re-creates `detective_audit_commit` byte-for-byte except for one test, placed after image-path validation and **before** `update public.detective_scenes`: the number of evidence rows on the scene must equal the number of distinct `evidence_id`s in `p_items`. On mismatch it raises `audit_image_replacement_incomplete`, so the image, coordinates, reviews, audit rows and batch row are all untouched. A non-image commit keeps the old contract (send only the items reviewed). Grants, `SECURITY DEFINER`, fixed `search_path` and the function comment are re-asserted, and a self-check proves the guard is present and `anon` still cannot execute.
+- **Why it could not stay client-only:** the audit workspace is not the only caller shape the RPC accepts, and the DB is the trust boundary. The error string already existed in `auditApi.ts`, which shows the original design expected this rule server-side.
+- **Rollout coupling:** the frontend must be live before `0061`, because an old editor sends only re-approved items when replacing an image. Those saves now fail cleanly (no partial write) rather than silently laundering reviews; that is the intended failure mode during the deploy window.
 
 ### B2. Publish gate accepted unplayable geometry — **High** — fixed
 - **Object:** `public.validate_detective_case(uuid)` (created in `0014`), used by `publish_detective_case`
 - **Reproduction:** insert evidence at `x = 95, width = 10` (or `width = 1, height = 1`) on the latest version and call `validate_detective_case`; the errors array stayed empty, so the case could publish.
 - **Root cause:** only `x`/`y` range was checked; `x + width`, `y + height` and a minimum tappable size were never validated. Table constraints allow `width` up to 100 and `> 0`, so both states are reachable.
-- **Fix:** migration `0060_detective_publish_geometry_gate.sql` adds `hotspot_out_of_bounds` (`x+width > 100` or `y+height > 100`) and `hotspot_too_small` (`width < 2` or `height < 2`), keeping every existing rule, grants and the fixed `search_path`; a self-check asserts the function is still `SECURITY DEFINER` with `search_path=public`.
+- **Fix:** migration `0060_detective_publish_geometry_gate.sql` adds `hotspot_out_of_bounds` (`x+width > 100.001` or `y+height > 100.001`) and `hotspot_too_small` (`width < 2` or `height < 2`), keeping every existing rule, grants and the fixed `search_path`; a self-check asserts the function is still `SECURITY DEFINER` with `search_path=public`. The `100.001` threshold is deliberate: it is the tolerance the commit RPC (`> 100.001`) and `validateRect` already use, so a value those accept cannot be rejected only at publish time.
 - **Deliberately not gated:** the audit’s “larger than 25 % / wider than 80 %” heuristic. It is a human-review signal, not proof of a defect, and hard-blocking it would also block legitimate wide objects. Recorded as a product decision.
-- **Tests:** `supabase/tests/detective_visual_audit.sql` new “publish geometry gate” block — **red on the pre-0060 function** (`FAIL the publish gate accepted a hotspot past the right edge`) and **green after applying 0060**. All seven locally seeded cases still validate with `errors: []`.
+- **Compatibility with existing published cases:** the function is invoked only by `publish_detective_case` (the admin UI has no validation-preview call), so applying `0060` does not re-validate, modify or unpublish anything. A live case keeps serving players; the new errors can only appear if someone re-publishes that case. The preflight in §I lists every latest-version row the gate would reject so that can be handled knowingly. All seven locally seeded published cases still validate with `errors: []`.
+- **Tests:** `supabase/tests/detective_visual_audit.sql` “publish geometry gate” block — **red on the pre-0060 function** (`FAIL the publish gate accepted a hotspot past the right edge`) and **green after applying 0060**. It now also pins the boundaries (`2×2` and `100.001` accepted; `1.999` wide and `100.002` rejected; bottom edge rejected) and asserts `validate_detective_case` changes neither the case status nor a hotspot (it is `stable`).
 
 ### B3. Room 307 `cctv` region is out of policy — **Medium** — data, needs a human
 - **Data:** `room-307`, scene position 3, evidence key `cctv` (“Corridor cameras”), local id `ae909243-715f-5fe9-af1f-03afffcbc623`, coordinates `x 0, y 0, w 65.5, h 42` → area 2751 > 2500.
@@ -154,11 +159,13 @@ All 147 items remain **needs review**; no item was marked correct.
 
 **Database**
 - `supabase/migrations/0060_detective_publish_geometry_gate.sql` — replaces `validate_detective_case` with `hotspot_out_of_bounds` and `hotspot_too_small`, preserving all existing rules, grants, `SECURITY DEFINER` and fixed `search_path`; idempotent (`create or replace`), self-checking.
+- `supabase/migrations/0061_detective_audit_image_replacement_completeness.sql` — replaces `detective_audit_commit` with the 0059 body plus the one completeness guard; idempotent, self-checking, re-asserts grants.
+- Neither migration contains a top-level `insert`, `update`, `delete`, `alter table`, `drop` or `truncate`: they only replace two function bodies. The DML inside `detective_audit_commit` runs when an admin commits an audit, not when the migration is applied.
 
 **Tests**
-- `src/detective/audit.test.ts` — +5 tests (reset semantics, replacement completeness, search, stepping, stale-after-replacement counters).
+- `src/detective/audit.test.ts` — +5 tests (reset semantics, replacement completeness, search, stepping, stale-after-replacement counters), plus boundary assertions for `validateRect` (`2`, `1.999`, `100.001`, `100.002`), the full commit payload, and `neighbourId` when the selection is filtered out.
 - `src/detective/auditUi.test.tsx` — Correct/Corrected cards, Missing images header.
-- `supabase/tests/detective_visual_audit.sql` — publish-geometry-gate block.
+- `supabase/tests/detective_visual_audit.sql` — publish-geometry-gate block extended with boundaries and a read-only assertion; a partial image replacement must fail with `audit_image_replacement_incomplete` and leave the image, coordinates, reviews and batch rows untouched; a complete replacement must review all items; an out-of-band image change must make every review stale; the pre-existing atomicity test now sends a complete batch so it still exercises the out-of-bounds rollback rather than the new completeness error.
 
 No changes to `0056`, `0059`, migration history, RLS policies, role grants or published content.
 
@@ -168,17 +175,19 @@ No changes to `0056`, `0059`, migration history, RLS policies, role grants or pu
 
 | Check | Command | Result |
 |---|---|---|
-| Unit/UI suite | `npx vitest run` | **32 files, 277 tests passed** (baseline was 272) |
+| Unit/UI suite | `npx vitest run` | **32 files, 277 tests passed** (baseline was 272; new assertions extend existing cases) |
 | Types | `npx tsc --noEmit` | **passed**, no output |
-| Production build | `npm run build` | **passed** (`built in 13.21s`; only the pre-existing chunk-size warning) |
-| Migration chain | fresh DB, `0001` → `0060` | **all applied** |
+| Production build | `npm run build` | **passed** (`built in 12.72s`; only the pre-existing chunk-size warning) |
+| Migration chain | fresh DB, `0001` → `0061` | **all applied** |
+| Migration idempotency | 0060 and 0061 re-applied twice to a seeded DB | **both succeeded**, data unchanged |
 | SQL — packs | `detective_case_packs` | **PASS**, 5 packs (room-307 score 335, etc.) |
 | SQL — hybrid | `detective_hybrid` | passed (no error) |
 | SQL — Room 307 runtime | `detective_room_307` | **PASS** (verdict 100/100, total 520) |
 | SQL — grading / payload gating | `detective_grading_contract`, `detective_payload_gating` | passed (no error) |
-| SQL — visual audit | `detective_visual_audit` | **PASS**, includes new gate block |
+| SQL — visual audit | `detective_visual_audit` | **PASS**, includes gate, completeness, staleness and access-control blocks |
 | Publish gate red/green | suite on 0059-only DB, then +0060 | **FAIL “accepted a hotspot past the right edge”** → **PASS** |
-| All local cases validate | `validate_detective_case` for 7 cases | `errors: []` for every case |
+| Completeness red/green | new suite on 0060-only DB, then +0061 | **FAIL “a partial image replacement was accepted”** → **PASS** |
+| All local cases validate | `validate_detective_case` for 7 cases after 0060+0061 | `errors: []` for every case |
 
 Environment: local PostgreSQL 19 harness (CI uses PostgreSQL 16, Production 17). The concurrency suite needs `dblink` and could not connect locally (`could not establish connection`), so concurrent-admin behaviour is covered only by CI. Suites using `psql` variables also only run in CI.
 
@@ -188,12 +197,14 @@ Environment: local PostgreSQL 19 harness (CI uses PostgreSQL 16, Production 17).
 
 | Layer | Status |
 |---|---|
-| Locally verified | Code paths above, unit/UI tests, fresh 0001→0060 migration chain, six SQL suites, seeded-data queries |
-| Verified in CI | **Yes** — “SQL tests (PostgreSQL 16)” run [46451872837](https://github.com/MahmouddFouadd/Puzzle-Game/actions/runs/46451872837) completed **success** on `92eef2c` |
+| Locally verified | Code paths above, unit/UI tests, fresh 0001→0061 migration chain, six SQL suites, seeded-data queries |
+| Verified in CI | **Yes, for the previous head** — “SQL tests (PostgreSQL 16)” run [46451872837](https://github.com/MahmouddFouadd/Puzzle-Game/actions/runs/46451872837) succeeded on `92eef2c`; the workflow re-runs on the review commit (§H) |
 | Verified in Production | **No.** No Supabase credentials, service-role key or admin session are available in this environment, so the page, its API calls and the database aggregates could not be exercised |
 | Production data changed | **No.** No migration applied, no evidence edited, no review decision written |
 
 ### Manual production verification (for an authorized admin)
+
+Do the migration separately, following §I: preflight first, frontend second, then `0060` and `0061`, then the post-check.
 1. Open https://puzzle-game-652.pages.dev/admin/detective/audit, signed in with `story.manage`.
 2. Confirm the cards read 16 cases / 49 scenes / 147 evidence / 0 reviewed / 146 valid / 147 needs review, and that no console or PostgREST error appears.
 3. Open *The Last Night in Room 307 – Version 2*, scene 4 (“Corridor / cameras”), and confirm “Corridor cameras” is the only invalid region.
@@ -229,7 +240,141 @@ Environment: local PostgreSQL 19 harness (CI uses PostgreSQL 16, Production 17).
 - **Branch:** `audit/detective-mode-e2e`, commit `92eef2c`, pushed to GitHub.
 - **Create link:** https://github.com/MahmouddFouadd/Puzzle-Game/pull/new/audit/detective-mode-e2e
 - This environment has no GitHub credential that can open a pull request (only the platform-managed push). The branch and its CI result are ready; opening the PR needs one click on the link above, or the repository owner’s token.
-- **Migration:** `0060_detective_publish_geometry_gate.sql` must be applied before the new frontend is expected to block invalid publishes; it is backwards compatible (it only adds errors) and does not alter existing published rows.
-- **Deployment requirements:** apply `0060` through the normal migration pipeline, deploy the frontend, then run the manual checks in §F.
+- **Migrations:** two forward migrations, in this order after the frontend is live: `0060_detective_publish_geometry_gate.sql`, then `0061_detective_audit_image_replacement_completeness.sql`. `0060` only adds errors on publish, so it is backwards compatible and alters no row. `0061` is frontend-coupled: it rejects the partial image-replacement batches an older editor could send, so deploying it before the frontend would make those specific saves fail (safely, with no partial write).
+- **Deployment requirements:** run the §I preflight, record its output, deploy the frontend, apply both migrations through the normal pipeline, run the §I post-check, then run the manual checks in §F. Do not re-publish a case until any §I preflight row is fixed by a human.
 - **Screenshots:** none — this environment has no browser access to the authenticated admin app and no local Supabase instance, so UI changes were verified by unit render tests and the production build, not visually. The pull request therefore contains no fabricated screenshots.
 - **No merge and no deploy** were performed.
+
+---
+
+## I. Production preflight, migration and post-check
+
+Nothing in this section has been run against Production. Both migrations are function-only, so the risk is not data loss but a re-publish being blocked by a legacy region; the preflight makes that visible *before* anyone applies anything.
+
+### I1. Read-only preflight (run in the Supabase SQL editor, before `0060`)
+
+```sql
+-- 1. Migration history and what is already applied.
+select version, name
+  from supabase_migrations.schema_migrations
+ where version like '0060%' or version like '0061%';
+
+select version, name
+  from supabase_migrations.schema_migrations
+ order by version desc
+ limit 5;
+
+-- 2. Latest-version hotspots the new gate would reject on the next publish.
+--    These rows stay live and untouched; they only block a future re-publish until a human fixes them.
+with latest as (
+  select v.id as version_id, v.case_id
+    from public.detective_case_versions v
+   where v.version_number = (
+     select max(x.version_number) from public.detective_case_versions x where x.case_id = v.case_id)
+)
+select c.slug, c.status, s.position, e.evidence_key, e.internal_title,
+       e.x, e.y, e.width, e.height,
+       round(e.x + e.width, 3)  as right_edge,
+       round(e.y + e.height, 3) as bottom_edge,
+       round(e.width * e.height, 1) as area,
+       concat_ws(', ',
+         case when e.x + e.width > 100.001 or e.y + e.height > 100.001
+              then 'hotspot_out_of_bounds' end,
+         case when e.width < 2 or e.height < 2
+              then 'hotspot_too_small' end) as new_gate_errors
+  from public.detective_evidence e
+  join public.detective_scenes s on s.id = e.scene_id
+  join latest l on l.version_id = s.version_id
+  join public.detective_cases c on c.id = l.case_id
+ where e.x + e.width > 100.001 or e.y + e.height > 100.001
+    or e.width < 2 or e.height < 2
+ order by c.slug, s.position, e.evidence_key;
+
+-- 3. Baseline counts and digests. The post-check must return exactly these values.
+select (select count(*) from public.detective_cases)            as cases,
+       (select count(*) from public.detective_case_versions)    as versions,
+       (select count(*) from public.detective_scenes)           as scenes,
+       (select count(*) from public.detective_evidence)         as evidence,
+       (select count(*) from public.detective_evidence_reviews) as reviews,
+       (select count(*) from public.detective_audit_batches)    as batches,
+       (select md5(string_agg(id::text || ':' || x::text || ',' || y::text || ',' ||
+                             width::text || ',' || height::text, '|' order by id))
+          from public.detective_evidence)                       as evidence_geometry_md5,
+       (select md5(string_agg(id::text || ':' || image_path, '|' order by id))
+          from public.detective_scenes)                         as scene_images_md5;
+
+-- 4. Function posture before the change (both RPCs must be SECURITY DEFINER, fixed search_path).
+select p.proname, p.prosecdef, p.proconfig,
+       has_function_privilege('anon', p.oid, 'EXECUTE') as anon_can_execute
+  from pg_proc p
+  join pg_namespace n on n.oid = p.pronamespace
+ where n.nspname = 'public'
+   and p.proname in ('validate_detective_case', 'detective_audit_commit');
+
+-- 5. Case status mix, so a later change is attributable.
+select status, count(*) from public.detective_cases group by 1 order by 1;
+```
+
+Record the output, especially every row from query 2 and the two digests from query 3. Query 2 is expected to contain the Room 307 `cctv` region only if Production matches local seeds; any extra row must be reviewed by a human before a re-publish, not silently accepted.
+
+### I2. Execution procedure
+
+1. Run §I1 and save the output. Do **not** continue if query 1 already lists `0060` or `0061`. **Stop and review with the owner if query 2 returns rows** — they do not block the migration, but they will block the next re-publish of those cases.
+2. Deploy the frontend (merge + Pages build) and confirm the audit workspace loads. This must precede `0061`: the new completeness rule rejects the partial replacements an older editor can send.
+3. Apply `0060_detective_publish_geometry_gate.sql` through the normal migration pipeline. It is one `CREATE OR REPLACE FUNCTION`; no data is read or written.
+4. Apply `0061_detective_audit_image_replacement_completeness.sql` the same way. It replaces `detective_audit_commit` and self-checks the guard and grants.
+5. Run §I3. Do not re-publish any detective case until every query-2 row has been fixed and visually confirmed.
+6. If a step fails, do **not** retry blindly: `0060` and `0061` are idempotent, but a failure after `0060` should be diagnosed before applying `0061`.
+
+### I3. Post-migration verification (read-only)
+
+```sql
+-- 1. Both migrations applied.
+select version, name
+  from supabase_migrations.schema_migrations
+ where version like '0060%' or version like '0061%'
+ order by version;
+
+-- 2. The deployed bodies carry the new rules.
+select position('hotspot_out_of_bounds' in
+         pg_get_functiondef('public.validate_detective_case(uuid)'::regprocedure)) > 0 as gate_present,
+       position('audit_image_replacement_incomplete' in
+         pg_get_functiondef('public.detective_audit_commit(uuid,uuid,uuid,text,jsonb)'::regprocedure)) > 0 as completeness_present;
+
+-- 3. Posture: SECURITY DEFINER, fixed search_path, anon cannot execute.
+select p.proname, p.prosecdef, p.proconfig,
+       has_function_privilege('anon', p.oid, 'EXECUTE') as anon_can_execute
+  from pg_proc p
+  join pg_namespace n on n.oid = p.pronamespace
+ where n.nspname = 'public'
+   and p.proname in ('validate_detective_case', 'detective_audit_commit');
+
+-- 4. Data unchanged: these must equal the §I1 query-3 output exactly.
+select (select count(*) from public.detective_cases)            as cases,
+       (select count(*) from public.detective_case_versions)    as versions,
+       (select count(*) from public.detective_scenes)           as scenes,
+       (select count(*) from public.detective_evidence)         as evidence,
+       (select count(*) from public.detective_evidence_reviews) as reviews,
+       (select count(*) from public.detective_audit_batches)    as batches,
+       (select md5(string_agg(id::text || ':' || x::text || ',' || y::text || ',' ||
+                             width::text || ',' || height::text, '|' order by id))
+          from public.detective_evidence)                       as evidence_geometry_md5,
+       (select md5(string_agg(id::text || ':' || image_path, '|' order by id))
+          from public.detective_scenes)                         as scene_images_md5;
+
+-- 5. Optional: confirm a published case still validates for an authorized admin.
+--    Replace the UUID with the account you use for /admin/detective/audit (read-only: the
+--    function is STABLE and writes nothing).
+select set_config('app.uid', '00000000-0000-0000-0000-000000000000', false);
+select c.slug, public.validate_detective_case(c.id) -> 'errors' as errors
+  from public.detective_cases c
+ where c.status = 'PUBLISHED'
+ order by c.slug;
+```
+
+Expected: `gate_present` and `completeness_present` are both `true`; `anon_can_execute` is `false` for both; query 4 matches the preflight digests; query 5 returns `[]` for cases that were clean before (and the same `hotspot_out_of_bounds` / `hotspot_too_small` entries, if any, that §I1 query 2 predicted).
+
+### I4. Rollback
+
+Both changes are reversible without data loss by re-applying the earlier function bodies: `0014_detective_publish_validator.sql` for `validate_detective_case`, `0059_detective_evidence_visual_audit_repair.sql` for `detective_audit_commit`. Do not revert to “fix” a blocked publish — revert only if the new gate itself misbehaves, because reverting reopens the integrity hole and the geometry gate.
+

@@ -36,10 +36,12 @@ begin
   if exists (select 1 from detective_evidence e join detective_scenes s on s.id = e.scene_id where s.version_id = v_version and (e.x < 0 or e.x > 100 or e.y < 0 or e.y > 100)) then v_errors := v_errors || jsonb_build_object('code','invalid_hotspot_coordinates'); end if;
 
   -- A hotspot that runs past the right or bottom edge cannot be drawn truthfully on the image.
+  -- 100.001 matches the tolerance the commit RPC and the editor already use, so the gate never
+  -- rejects a value those two accept.
   select count(*) into v_count
     from detective_evidence e join detective_scenes s on s.id = e.scene_id
    where s.version_id = v_version
-     and (e.x + e.width > 100 or e.y + e.height > 100);
+     and (e.x + e.width > 100.001 or e.y + e.height > 100.001);
   if v_count > 0 then v_errors := v_errors || jsonb_build_object('code','hotspot_out_of_bounds','count',v_count); end if;
 
   -- Matches the audit's MIN_SIZE: a 1% box is smaller than a fingertip on a phone.

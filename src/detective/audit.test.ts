@@ -32,6 +32,11 @@ describe('hotspot validation and normalization', () => {
     expect(validateRect({ x: 5, y: 5, width: 1, height: 30 })).toContain('too_small')
     expect(validateRect({ x: 0, y: 0, width: 80, height: 80 })).toContain('too_large')
     expect(validateRect({ x: 10, y: 10, width: 12, height: 12 })).toEqual([])
+    // The publish gate and the commit RPC share this tolerance, so the editor must as well.
+    expect(validateRect({ x: 90.001, y: 10, width: 10, height: 10 })).toEqual([])
+    expect(validateRect({ x: 90.002, y: 10, width: 10, height: 10 })).toContain('out_of_bounds')
+    expect(validateRect({ x: 10, y: 10, width: 2, height: 2 })).toEqual([])
+    expect(validateRect({ x: 10, y: 10, width: 1.999, height: 2 })).toContain('too_small')
   })
 
   it('never treats a screen pixel as a database coordinate', () => {
@@ -294,6 +299,11 @@ describe('replacement images invalidate earlier review decisions', () => {
 
     const complete = reset.map((d) => ({ ...d, status: 'CORRECT' as const }))
     expect(commitProblems(twoItems, complete, 'media/new.webp', 'media/old.webp')).toEqual([])
+    // The commit payload must carry every scene item: the server rejects a partial replacement.
+    const payload = buildCommitItems(twoItems, complete, 'media/old.webp')
+    expect(payload).toHaveLength(twoItems.length)
+    expect(new Set(payload.map((p) => p.evidence_id))).toEqual(new Set(twoItems.map((i) => i.id)))
+    expect(payload.every((p) => p.old_image_path === 'media/old.webp')).toBe(true)
     // Without a staged image the same drafts are simply a normal review.
     expect(commitProblems(twoItems, partial, null, 'media/old.webp')).toEqual([])
   })
@@ -329,5 +339,8 @@ describe('evidence search and next/previous navigation', () => {
     expect(neighbourId(ids, 'a', -1)).toBe('a')
     expect(neighbourId(ids, 'c', 1)).toBe('c')
     expect(neighbourId([], 'a', 1)).toBeNull()
+    // A selected item hidden by the current search falls back to the edge of the filtered list.
+    expect(neighbourId(['a'], 'c', 1)).toBe('a')
+    expect(neighbourId(['a'], 'c', -1)).toBe('a')
   })
 })
