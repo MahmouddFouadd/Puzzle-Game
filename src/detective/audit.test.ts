@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   auditScene, buildAuditReport, buildChanges, buildCommitItems, clientToImage, clampView,
-  commitProblems, completionPercent, containBox, containedToPercent, imageToClient, isReviewCurrent,
-  normalizeRect, percentToContained, pushHistory, redoHistory, reviewLabel, reviewRequiresNote,
+  commitProblems, completionPercent, containBox, containedToPercent, filterEvidence, imageToClient, isReviewCurrent,
+  neighbourId, normalizeRect, percentToContained, pushHistory, redoHistory, resetReviewsForImage, reviewLabel, reviewRequiresNote,
   summarizePlatform, toAuditDrafts, undoHistory, validateRect, type AuditDraft, type AuditEvidenceInput, type CaseAuditSummary
 } from './audit'
 import { moveRect, resizeRect } from './hotspotGeometry'
@@ -263,5 +263,71 @@ describe('case-pack V1/V2 compatibility', () => {
     const pack = read('supabase/tests/fixtures/hybrid-mini.json')
     pack.scenes[0].evidence[1].x = 95
     expect(validatePack(pack).errors).toContain('hotspot out of range for towel')
+  })
+})
+
+describe('replacement images invalidate earlier review decisions', () => {
+  const twoItems = [
+    evidence({ id: 'ev-a' }),
+    evidence({ id: 'ev-b', x: 40, y: 40 })
+  ]
+  const drafted = toAuditDrafts([
+    evidence({ id: 'ev-a', review: { status: 'CORRECT', note: 'blade is visible', image_path_at_review: 'media/old.webp' } }),
+    evidence({ id: 'ev-b', x: 40, y: 40, review: { status: 'CORRECTED', note: null, image_path_at_review: 'media/old.webp' } })
+  ], 'media/old.webp')
+
+  it('clears every status and keeps the reviewer notes when a new image is staged', () => {
+    expect(drafted.map((d) => d.status)).toEqual(['CORRECT', 'CORRECTED'])
+    const reset = resetReviewsForImage(drafted)
+    expect(reset.map((d) => d.status)).toEqual(['UNREVIEWED', 'UNREVIEWED'])
+    expect(reset[0].note).toBe('blade is visible')
+    // Coordinates survive, because they are still the reviewer's best placement on the new art.
+    expect(reset.map((d) => [d.x, d.y, d.width, d.height])).toEqual(drafted.map((d) => [d.x, d.y, d.width, d.height]))
+  })
+
+  it('refuses an image replacement until every evidence item has a fresh decision', () => {
+    const reset = resetReviewsForImage(drafted)
+    const partial = reset.map((d, i) => (i === 0 ? { ...d, status: 'CORRECT' as const } : d))
+    const blocked = commitProblems(twoItems, partial, 'media/new.webp', 'media/old.webp')
+    expect(blocked.some((p) => /Replacement image/.test(p.en))).toBe(true)
+    expect(blocked.some((p) => /صورة بديلة/.test(p.ar))).toBe(true)
+
+    const complete = reset.map((d) => ({ ...d, status: 'CORRECT' as const }))
+    expect(commitProblems(twoItems, complete, 'media/new.webp', 'media/old.webp')).toEqual([])
+    // Without a staged image the same drafts are simply a normal review.
+    expect(commitProblems(twoItems, partial, null, 'media/old.webp')).toEqual([])
+  })
+
+  it('keeps an already-committed image replacement re-verifiable from scratch', () => {
+    const scene = auditScene({ sceneId: 'scene-1', imagePath: 'media/new.webp', evidence: twoItems })
+    expect(scene.reviewed).toBe(0)
+    expect(scene.needsReview).toBe(2)
+    expect(scene.completion).toBe(0)
+  })
+})
+
+describe('evidence search and next/previous navigation', () => {
+  const drafts = toAuditDrafts([
+    evidence({ id: 'a', evidence_key: 'knife', public_title: 'Knife', public_title_ar: 'سكين', public_description: 'A long blade', public_description_ar: 'نصل طويل' }),
+    evidence({ id: 'b', evidence_key: 'towel', public_title: 'Towel', public_title_ar: 'فوطة', public_description: 'Bloodstained towel', public_description_ar: 'فوطة عليها دم' }),
+    evidence({ id: 'c', evidence_key: 'glass', public_title: 'Glass', public_title_ar: 'كوب مكسور', public_description: 'Broken glass', public_description_ar: 'كوب مكسور على الأرض' })
+  ], 'media/scene.webp')
+
+  it('filters by key, either title and either description, ignoring case and Arabic', () => {
+    expect(filterEvidence(drafts, '').map((d) => d.id)).toEqual(['a', 'b', 'c'])
+    expect(filterEvidence(drafts, '  KNIFE ').map((d) => d.id)).toEqual(['a'])
+    expect(filterEvidence(drafts, 'stained').map((d) => d.id)).toEqual(['b'])
+    expect(filterEvidence(drafts, 'كوب').map((d) => d.id)).toEqual(['c'])
+    expect(filterEvidence(drafts, 'nothing here')).toEqual([])
+  })
+
+  it('steps through the filtered list and stops at both ends', () => {
+    const ids = ['a', 'b', 'c']
+    expect(neighbourId(ids, null, 1)).toBe('a')
+    expect(neighbourId(ids, null, -1)).toBe('c')
+    expect(neighbourId(ids, 'a', 1)).toBe('b')
+    expect(neighbourId(ids, 'a', -1)).toBe('a')
+    expect(neighbourId(ids, 'c', 1)).toBe('c')
+    expect(neighbourId([], 'a', 1)).toBeNull()
   })
 })

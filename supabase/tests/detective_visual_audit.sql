@@ -242,6 +242,21 @@ begin
   if m <> 2 then raise exception 'FAIL re-verified review was not counted as current %', m; end if;
   raise notice 'ok replacing the scene image keeps evidence ids and makes stale reviews come back for re-verification';
 
+  -- ------------------------------------------------------------ publish geometry gate (0060)
+  insert into public.detective_evidence(scene_id, evidence_key, internal_title, public_title, public_title_ar, x, y, width, height)
+    values (S, 'gate_edge', 'Edge', 'Edge', 'حافة', 95, 10, 10, 10);
+  r := public.validate_detective_case(C);
+  if not exists (select 1 from jsonb_array_elements(r->'errors') e where e->>'code' = 'hotspot_out_of_bounds') then
+    raise exception 'FAIL the publish gate accepted a hotspot past the right edge';
+  end if;
+  update public.detective_evidence set x = 50, y = 50, width = 1, height = 1 where scene_id = S and evidence_key = 'gate_edge';
+  r := public.validate_detective_case(C);
+  if not exists (select 1 from jsonb_array_elements(r->'errors') e where e->>'code' = 'hotspot_too_small') then
+    raise exception 'FAIL the publish gate accepted a 1x1 hotspot';
+  end if;
+  delete from public.detective_evidence where scene_id = S and evidence_key = 'gate_edge';
+  raise notice 'ok the publish gate rejects out-of-bounds and untappable hotspots';
+
   -- ------------------------------------------------------------------ access control
   perform set_config('app.uid', P::text, false);
   begin
