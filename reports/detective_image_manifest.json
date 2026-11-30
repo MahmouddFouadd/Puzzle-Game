@@ -11,7 +11,7 @@
       "DRAFT": 6,
       "ARCHIVED": 2
     },
-    "verified_ok": 108,
+    "verified_ok": 110,
     "failures": [
       {
         "kind": "cover",
@@ -20,32 +20,14 @@
         "http_status": null,
         "content_type": null,
         "local_file_present": false
-      },
-      {
-        "kind": "scene",
-        "case_slug": "the-missing-observatory-lens-mx0byx21",
-        "path": "/demo/detective/missing-observatory-lens/scene-1.webp",
-        "http_status": 200,
-        "content_type": "text/html; charset=utf-8",
-        "local_file_present": false
-      },
-      {
-        "kind": "scene",
-        "case_slug": "the-missing-observatory-lens-mx0byx21",
-        "path": "/demo/detective/missing-observatory-lens/scene-2.webp",
-        "http_status": 200,
-        "content_type": "text/html; charset=utf-8",
-        "local_file_present": false
       }
     ],
     "distinct_repository_files": 105,
     "orphaned_files": [
       "public/media/detective/the-midnight-blueprint/scene-1.jpg",
-      "public/media/detective/the-midnight-blueprint/scene-2.jpg",
-      "public/media/detective/the-missing-observatory-lens-mx0byx21/scene-1.jpg",
-      "public/media/detective/the-missing-observatory-lens-mx0byx21/scene-2.jpg"
+      "public/media/detective/the-midnight-blueprint/scene-2.jpg"
     ],
-    "orphaned_count": 4
+    "orphaned_count": 2
   },
   "images": [
     {
@@ -1426,13 +1408,13 @@
       "case_status": "DRAFT",
       "suspect_id": null,
       "suspect_name": null,
-      "database_path": "/demo/detective/missing-observatory-lens/scene-1.webp",
-      "repository_path": "public/demo/detective/missing-observatory-lens/scene-1.webp",
-      "local_bytes": null,
-      "local_file_present": false,
+      "database_path": "media/detective/the-missing-observatory-lens-mx0byx21/scene-1.jpg",
+      "repository_path": "public/media/detective/the-missing-observatory-lens-mx0byx21/scene-1.jpg",
+      "local_bytes": 155245,
+      "local_file_present": true,
       "http_status": 200,
-      "content_type": "text/html; charset=utf-8",
-      "http_bytes": 1794
+      "content_type": "image/jpeg",
+      "http_bytes": 155245
     },
     {
       "kind": "scene",
@@ -1440,13 +1422,13 @@
       "case_status": "DRAFT",
       "suspect_id": null,
       "suspect_name": null,
-      "database_path": "/demo/detective/missing-observatory-lens/scene-2.webp",
-      "repository_path": "public/demo/detective/missing-observatory-lens/scene-2.webp",
-      "local_bytes": null,
-      "local_file_present": false,
+      "database_path": "media/detective/the-missing-observatory-lens-mx0byx21/scene-2.jpg",
+      "repository_path": "public/media/detective/the-missing-observatory-lens-mx0byx21/scene-2.jpg",
+      "local_bytes": 154022,
+      "local_file_present": true,
       "http_status": 200,
-      "content_type": "text/html; charset=utf-8",
-      "http_bytes": 1794
+      "content_type": "image/jpeg",
+      "http_bytes": 154022
     },
     {
       "kind": "scene",

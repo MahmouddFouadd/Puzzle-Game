@@ -3,22 +3,29 @@
 Updated 2026-11-30 after the verification and reproducibility phase. Full evidence is in
 `DETECTIVE_FINAL_ACCEPTANCE_REPORT.md`. Ordered by what a human should look at first.
 
-## 1. The observatory draft has two broken scene paths
+## 1. The observatory draft's two scene paths — fixed 2026-11-30
 
-`the-missing-observatory-lens-mx0byx21` scene 1 and scene 2 point at
-`/demo/detective/missing-observatory-lens/scene-{1,2}.webp`. Those files do not exist, and
-the leading `/` also violates gate 2. The real assets are
-`public/media/detective/the-missing-observatory-lens-mx0byx21/scene-{1,2}.jpg`.
-Fix the two rows before publishing; the case is a draft, so nothing player-facing is broken
-today. (Verified: `reports/detective_image_manifest.json`.)
+`the-missing-observatory-lens-mx0byx21` scene 1 and scene 2 pointed at
+`/demo/detective/missing-observatory-lens/scene-{1,2}.webp`. Those files do not exist (the
+site answers those routes with the SPA shell, `200 text/html`), and the leading `/` violated
+gate 2. Both rows now point at `media/detective/the-missing-observatory-lens-mx0byx21/scene-{1,2}.jpg`.
+
+* The repair is `supabase/migrations/0053_detective_observatory_scene_paths.sql`: two
+  updates keyed by scene id, guarded on the current value, so re-running is a no-op. It was
+  applied to production on 2026-11-30 (second run: `UPDATE 0`).
+* Re-running `sh scripts/audit_detective_images.sh` resolves both rows: `200 image/jpeg`,
+  155 245 and 154 022 bytes, identical to the files in the repository, with a non-empty
+  local file. `verified_ok` went from 108 to 110 of 111; the two observatory `scene-*.jpg`
+  files are no longer reported as orphans. (Verified: `reports/detective_image_manifest.json`.)
+* Nothing player-facing changed: the case is still `DRAFT`.
 
 ## 2. Two completed cases are still drafts
 
 * `the-locked-room-mwyz1ypv` and `the-missing-observatory-lens-mx0byx21` stay `DRAFT`.
 * Verified this phase: both are hidden from players (the case route answers "this case is
   not available"), so they cannot be played without publishing.
-* To unblock: fix item 1, play both once in the app, confirm stage unlocking, scoring and
-  the verdict screen, then flip `detective_cases.status` to `PUBLISHED` (needs approval).
+* To unblock: play both once in the app, confirm stage unlocking, scoring and the verdict
+  screen, then flip `detective_cases.status` to `PUBLISHED` (needs approval).
 
 ## 3. The Midnight Blueprint is archived and unfinished
 

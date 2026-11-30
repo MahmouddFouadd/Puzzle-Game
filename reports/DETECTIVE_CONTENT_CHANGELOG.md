@@ -15,6 +15,8 @@ touched. A snapshot of the pre-repair state was taken into the
 | `0049_detective_interrogations.sql` | confrontation sets for every case, locked-room statements, file-09 timeline |
 | `0050_detective_observatory_lens.sql` | the full observatory case rebuild |
 | `0051_detective_question_shape.sql` | reproducible part of the question-shape normalisation (true/false option pairs, contiguous option ids) |
+| `0052_detective_question_options_rebalancing.sql` | the 96 question rows whose options/answer keys changed in the rebalancing (VALUES + PK update, re-runnable) |
+| `0053_detective_observatory_scene_paths.sql` | the two observatory draft scenes moved off the non-existent `/demo/...webp` routes onto `media/detective/the-missing-observatory-lens-mx0byx21/scene-{1,2}.jpg` (guarded, re-runnable) |
 
 ## Applied to production
 
