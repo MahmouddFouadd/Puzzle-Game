@@ -24,7 +24,7 @@ export type DetectiveQuestion = {
 }
 export type BoardLink = { from: string; to: string; relation: Relation }
 export type Relation = 'SUPPORTS' | 'CONTRADICTS' | 'TEMPORAL' | 'CONTEXTUAL' | 'UNCERTAIN'
-export type DetectiveSuspect = { id: string; name: string; name_ar: string; description?: string | null; description_ar?: string | null; relationship?: string | null; alibi?: string | null; statements: Array<{ id: string; statement: string; statement_ar: string }> }
+export type DetectiveSuspect = { id: string; name: string; name_ar: string; portrait_path?: string | null; description?: string | null; description_ar?: string | null; relationship?: string | null; alibi?: string | null; statements: Array<{ id: string; statement: string; statement_ar: string }> }
 export type DetectivePayload = {
   session: { id: string; mode: string; sharing: string; status: string; version_id: string }
   case: DetectiveCase

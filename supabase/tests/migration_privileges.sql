@@ -49,8 +49,8 @@ begin
   select count(*) into n
   from pg_class c join pg_namespace ns on ns.oid = c.relnamespace
   where ns.nspname = 'public' and c.relkind = 'r';
-  if n <> 86 then raise exception 'FAIL expected 86 public tables, found %', n; end if;
-  raise notice 'ok 86 public tables after 0001-0040';
+  if n <> 89 then raise exception 'FAIL expected 89 public tables, found %', n; end if;
+  raise notice 'ok 89 public tables after 0001-0056';
 
   -- ---------- 5. revoked privileged functions (0038) ----------
   if has_function_privilege('authenticated', 'public.apply_score(uuid,text,integer,uuid,uuid,text)', 'EXECUTE') then

@@ -50,6 +50,8 @@ import DetectiveHistory from './pages/DetectiveHistory'
 import DetectiveParty, { DetectiveJoin } from './pages/DetectiveParty'
 import DetectiveStudio from './pages/admin/DetectiveStudio'
 import DetectiveCaseEditor from './pages/admin/DetectiveCaseEditor'
+import DetectiveVisualAudit from './pages/admin/DetectiveVisualAudit'
+import DetectiveAuditCase from './pages/admin/DetectiveAuditCase'
 
 export default function App() {
   const { t } = useI18n()
@@ -116,6 +118,8 @@ export default function App() {
           </Route>
           <Route path="detective" element={<RequireAuth permission="story.manage"><DetectiveStudio /></RequireAuth>} />
           <Route path="bakasa" element={<RequireAuth permission="story.manage"><BakasaAdmin /></RequireAuth>} />
+          <Route path="detective/audit" element={<RequireAuth permission="story.manage"><DetectiveVisualAudit /></RequireAuth>} />
+          <Route path="detective/audit/:id" element={<RequireAuth permission="story.manage"><DetectiveAuditCase /></RequireAuth>} />
           <Route path="detective/:id" element={<RequireAuth permission="story.manage"><DetectiveCaseEditor /></RequireAuth>} />
           <Route path="rooms/:id" element={<RequireAuth permission="room.manage"><RoomControl /></RequireAuth>} />
           <Route path="puzzle-lab" element={<RequireAuth permission="story.manage"><PuzzleLab /></RequireAuth>} />

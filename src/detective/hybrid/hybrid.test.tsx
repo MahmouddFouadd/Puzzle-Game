@@ -44,4 +44,8 @@ describe('hybrid detective panels', () => {
     const html = renderToString(<InterrogationPanel suspects={suspects} extra={[]} confrontations={[]} found={[]} ar busy={false} imageUrl={(p) => p} onConfront={async () => null} />)
     expect(html).toContain('شريف'); expect(html).toContain('اختار مشتبه به')
   })
+  it('interrogation: renders a portrait from the session suspect payload', () => {
+    const html = renderToString(<InterrogationPanel suspects={[{ ...suspects[0], portrait_path: '/media/detective/sherif.jpg' }]} extra={[]} confrontations={[]} found={[]} ar={false} busy={false} imageUrl={(p) => p} onConfront={async () => null} />)
+    expect(html).toContain('src="/media/detective/sherif.jpg"')
+  })
 })

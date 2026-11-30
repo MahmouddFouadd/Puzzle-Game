@@ -43,6 +43,12 @@ begin
     from public.detective_cases
    where title in ('The Last Train Compartment', 'The Sealed Manor', 'The Vanished Telegram')
      and status = 'PUBLISHED';
+  -- A clean migration database has no production-case seed. Skip only when the
+  -- target set is wholly absent; a partial or malformed seed still fails below.
+  if n = 0 then
+    raise notice '0053 skipped content assertions: no audited cases are seeded in this database';
+    return;
+  end if;
   if n <> 3 then
     raise exception '0053 precondition failed: expected 3 target published cases, found %', n;
   end if;

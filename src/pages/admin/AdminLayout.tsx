@@ -8,6 +8,7 @@ const nav: { to: string; key: Key; perm: string; icon: string; end?: boolean }[]
   { to: '/admin/stories', key: 'stories', perm: 'story.manage', icon: '📚' },
   { to: '/admin/bakasa', key: 'bakasaAdmin', perm: 'story.manage', icon: '🕵️' },
   { to: '/admin/detective', key: 'detectiveStudio', perm: 'story.manage', icon: '🔍' },
+  { to: '/admin/detective/audit', key: 'detectiveAudit', perm: 'story.manage', icon: '🧭' },
   { to: '/admin/content-library', key: 'contentStudio', perm: 'story.manage', icon: '🗂️' },
   { to: '/admin/puzzle-lab', key: 'puzzleLab', perm: 'story.manage', icon: '🧩' },
   { to: '/admin/rooms', key: 'rooms', perm: 'room.manage', icon: '🎮' },

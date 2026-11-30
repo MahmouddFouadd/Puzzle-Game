@@ -1,0 +1,225 @@
+-- Evidence visual audit (0056): overview counters, atomic commit, optimistic concurrency,
+-- duplicate-batch protection, coordinate validation, image replacement, review trail and
+-- administrator-only access.
+--
+-- Self-contained: creates its own DRAFT case, scene and evidence rows with fixed UUIDs, so it can
+-- run after run_detective.sh has seeded the packs (or alone on a migrated database). It never
+-- publishes a case and never touches real content.
+do $$
+declare
+  A constant uuid := '7a000000-0000-4000-8000-0000000000a1';   -- administrator
+  P constant uuid := '7b000000-0000-4000-8000-0000000000b1';   -- player (no story.manage)
+  C constant uuid := '7c000000-0000-4000-8000-0000000000c1';
+  V constant uuid := '7c000000-0000-4000-8000-0000000000c2';
+  S constant uuid := '7c000000-0000-4000-8000-0000000000c3';
+  E1 constant uuid := '7c000000-0000-4000-8000-0000000000c4';
+  E2 constant uuid := '7c000000-0000-4000-8000-0000000000c5';
+  B1 constant uuid := '7d000000-0000-4000-8000-0000000000b1';
+  B2 constant uuid := '7d000000-0000-4000-8000-0000000000b2';
+  B3 constant uuid := '7d000000-0000-4000-8000-0000000000b3';
+  B4 constant uuid := '7d000000-0000-4000-8000-0000000000b4';
+  B5 constant uuid := '7d000000-0000-4000-8000-0000000000b5';
+  B6 constant uuid := '7d000000-0000-4000-8000-0000000000b6';
+  B7 constant uuid := '7d000000-0000-4000-8000-0000000000b7';
+  OLD_IMAGE constant text := 'media/detective/audit/scene-old.webp';
+  NEW_IMAGE constant text := 'media/detective/audit/scene-new.webp';
+  r jsonb;
+  n numeric;
+  m int;
+  img text;
+begin
+  insert into auth.users(id, email) values (A, 'audit-admin@test.local'), (P, 'audit-player@test.local')
+    on conflict (id) do nothing;
+  insert into user_roles(user_id, role) values (A, 'SUPER_ADMIN'), (P, 'PLAYER') on conflict do nothing;
+
+  delete from public.detective_evidence_audit where case_id = C;
+  delete from public.detective_audit_batches where case_id = C;
+  delete from public.detective_cases where id = C;
+
+  insert into public.detective_cases(id, slug, title, title_ar, status, created_by)
+    values (C, 'visual-audit-fixture', 'Visual audit fixture', 'قضية مراجعة', 'DRAFT', A);
+  insert into public.detective_case_versions(id, case_id, version_number, status, created_by)
+    values (V, C, 1, 'DRAFT', A);
+  insert into public.detective_scenes(id, version_id, position, title, title_ar, image_path)
+    values (S, V, 1, 'Audit scene', 'مشهد المراجعة', OLD_IMAGE);
+  insert into public.detective_evidence(id, scene_id, evidence_key, internal_title, public_title, public_title_ar,
+      x, y, width, height, public_description, public_description_ar)
+    values (E1, S, 'knife', 'Knife', 'Knife', 'سكين', 10, 10, 10, 10, 'A stained knife', 'سكين عليها بقعة'),
+           (E2, S, 'towel', 'Towel', 'Towel', 'فوطة', 40, 40, 10, 10, 'A dropped towel', 'فوطة على الأرض');
+
+  perform set_config('app.uid', A::text, false);
+
+  -- ------------------------------------------------------------------ overview
+  r := public.detective_audit_overview();
+  select (x->>'evidence_count')::int into m from jsonb_array_elements(r) x where x->>'case_id' = C::text;
+  if m is null or m <> 2 then raise exception 'FAIL overview did not list the fixture evidence (%)', m; end if;
+  select (x->>'scene_count')::int into m from jsonb_array_elements(r) x where x->>'case_id' = C::text;
+  if m <> 1 then raise exception 'FAIL overview scene_count %', m; end if;
+  select (x->>'valid_regions')::int into m from jsonb_array_elements(r) x where x->>'case_id' = C::text;
+  if m <> 2 then raise exception 'FAIL overview valid_regions %', m; end if;
+  select (x->>'needs_review')::int into m from jsonb_array_elements(r) x where x->>'case_id' = C::text;
+  if m <> 2 then raise exception 'FAIL overview needs_review %', m; end if;
+  select (x->>'reviewed')::int into m from jsonb_array_elements(r) x where x->>'case_id' = C::text;
+  if m <> 0 then raise exception 'FAIL overview reviewed before any commit %', m; end if;
+  raise notice 'ok overview counts every evidence item as waiting for review';
+
+  -- ------------------------------------------------------------------ successful commit
+  r := public.detective_audit_commit(C, S, B1, null, jsonb_build_array(
+    jsonb_build_object('evidence_id', E1, 'old_x', 10, 'old_y', 10, 'old_width', 10, 'old_height', 10,
+                       'x', 20, 'y', 12, 'width', 10, 'height', 8, 'status', 'CORRECTED', 'note', 'moved onto the blade',
+                       'old_image_path', OLD_IMAGE),
+    jsonb_build_object('evidence_id', E2, 'old_x', 40, 'old_y', 40, 'old_width', 10, 'old_height', 10,
+                       'x', 40, 'y', 40, 'width', 10, 'height', 10, 'status', 'CORRECT', 'note', null,
+                       'old_image_path', OLD_IMAGE)));
+  if (r->>'duplicate')::boolean then raise exception 'FAIL first commit reported duplicate'; end if;
+  if (r->>'items')::int <> 2 then raise exception 'FAIL commit items %', r->>'items'; end if;
+  if (r->>'updated')::int <> 1 then raise exception 'FAIL commit updated %', r->>'updated'; end if;
+
+  select x into n from public.detective_evidence where id = E1;
+  if n <> 20 then raise exception 'FAIL corrected x was not stored (%)', n; end if;
+  select height into n from public.detective_evidence where id = E1;
+  if n <> 8 then raise exception 'FAIL corrected height was not stored (%)', n; end if;
+  select count(*) into m from public.detective_evidence_reviews where case_id = C;
+  if m <> 2 then raise exception 'FAIL review rows after commit %', m; end if;
+  select count(*) into m from public.detective_evidence_audit where case_id = C;
+  if m <> 2 then raise exception 'FAIL audit rows after commit %', m; end if;
+  select count(*) into m from public.detective_evidence_audit
+    where case_id = C and (old_x <> 10 or new_x <> 20 or old_image_path <> OLD_IMAGE or admin_id <> A);
+  if m <> 1 then raise exception 'FAIL audit trail did not record old/new coordinates and the administrator'; end if;
+  raise notice 'ok commit updates coordinates and writes one audit row per reviewed item';
+
+  select (x->>'reviewed')::int into m from jsonb_array_elements(public.detective_audit_overview()) x where x->>'case_id' = C::text;
+  if m <> 2 then raise exception 'FAIL overview reviewed after commit %', m; end if;
+  select (x->>'needs_review')::int into m from jsonb_array_elements(public.detective_audit_overview()) x where x->>'case_id' = C::text;
+  if m <> 0 then raise exception 'FAIL overview needs_review after review %', m; end if;
+  select (x->>'corrected')::int into m from jsonb_array_elements(public.detective_audit_overview()) x where x->>'case_id' = C::text;
+  if m <> 1 then raise exception 'FAIL overview corrected %', m; end if;
+  raise notice 'ok overview reflects the current review state';
+
+  -- ------------------------------------------------------------------ duplicate batch
+  r := public.detective_audit_commit(C, S, B1, null, jsonb_build_array(
+    jsonb_build_object('evidence_id', E2, 'old_x', 40, 'old_y', 40, 'old_width', 10, 'old_height', 10,
+                       'x', 40, 'y', 40, 'width', 10, 'height', 10, 'status', 'CORRECT', 'note', null,
+                       'old_image_path', OLD_IMAGE)));
+  if not (r->>'duplicate')::boolean then raise exception 'FAIL replaying the same batch was not refused as duplicate'; end if;
+  select count(*) into m from public.detective_evidence_audit where batch_id = B1;
+  if m <> 2 then raise exception 'FAIL duplicate commit appended extra audit rows (%)', m; end if;
+  raise notice 'ok a repeated batch id is idempotent and never audits twice';
+
+  -- ------------------------------------------------------------------ optimistic concurrency
+  begin
+    perform public.detective_audit_commit(C, S, B2, null, jsonb_build_array(
+      jsonb_build_object('evidence_id', E1, 'old_x', 10, 'old_y', 10, 'old_width', 10, 'old_height', 10,
+                         'x', 30, 'y', 10, 'width', 10, 'height', 10, 'status', 'CORRECTED', 'note', null,
+                         'old_image_path', OLD_IMAGE)));
+    raise exception 'FAIL stale coordinates were accepted';
+  exception when others then
+    if sqlerrm <> 'audit_stale' then raise; end if;
+  end;
+  select x into n from public.detective_evidence where id = E1;
+  if n <> 20 then raise exception 'FAIL a refused commit changed coordinates (%)', n; end if;
+  select count(*) into m from public.detective_evidence_audit where batch_id = B2;
+  if m <> 0 then raise exception 'FAIL a refused commit left audit rows'; end if;
+  raise notice 'ok a stale review is refused and writes nothing';
+
+  -- ------------------------------------------------------------------ validation and atomicity
+  begin
+    perform public.detective_audit_commit(C, S, B3, NEW_IMAGE, jsonb_build_array(
+      jsonb_build_object('evidence_id', E1, 'old_x', 20, 'old_y', 12, 'old_width', 10, 'old_height', 8,
+                         'x', 95, 'y', 12, 'width', 10, 'height', 8, 'status', 'CORRECTED', 'note', null,
+                         'old_image_path', OLD_IMAGE)));
+    raise exception 'FAIL an out-of-bounds hotspot was accepted';
+  exception when others then
+    if sqlerrm <> 'audit_out_of_bounds' then raise; end if;
+  end;
+  select image_path into img from public.detective_scenes where id = S;
+  if img <> OLD_IMAGE then raise exception 'FAIL image changed even though the commit failed (%)', img; end if;
+  select count(*) into m from public.detective_audit_batches where batch_id = B3;
+  if m <> 0 then raise exception 'FAIL a failed commit left a batch row'; end if;
+  raise notice 'ok out-of-bounds coordinates are refused and the image change rolls back atomically';
+
+  begin
+    perform public.detective_audit_commit(C, S, B4, null, jsonb_build_array(
+      jsonb_build_object('evidence_id', E1, 'old_x', 20, 'old_y', 12, 'old_width', 10, 'old_height', 8,
+                         'x', 30, 'y', 12, 'width', 10, 'height', 8, 'status', 'CORRECT', 'note', null,
+                         'old_image_path', OLD_IMAGE)));
+    raise exception 'FAIL a moved hotspot was accepted without CORRECTED';
+  exception when others then
+    if sqlerrm <> 'audit_status_conflict' then raise; end if;
+  end;
+  raise notice 'ok moving a hotspot requires the corrected status';
+
+  begin
+    perform public.detective_audit_commit(C, S, B5, null, jsonb_build_array(
+      jsonb_build_object('evidence_id', E2, 'old_x', 40, 'old_y', 40, 'old_width', 10, 'old_height', 10,
+                         'x', 40, 'y', 40, 'width', 10, 'height', 10, 'status', 'NOT_VISIBLE_IN_IMAGE', 'note', '  ',
+                         'old_image_path', OLD_IMAGE)));
+    raise exception 'FAIL a not-visible status without a note was accepted';
+  exception when others then
+    if sqlerrm <> 'audit_note_required' then raise; end if;
+  end;
+  r := public.detective_audit_commit(C, S, B5, null, jsonb_build_array(
+    jsonb_build_object('evidence_id', E2, 'old_x', 40, 'old_y', 40, 'old_width', 10, 'old_height', 10,
+                       'x', 40, 'y', 40, 'width', 10, 'height', 10, 'status', 'NOT_VISIBLE_IN_IMAGE',
+                       'note', 'the towel is cropped out of frame', 'old_image_path', OLD_IMAGE)));
+  if (r->>'updated')::int <> 0 then raise exception 'FAIL an invisible object moved its hotspot'; end if;
+  select (x->>'not_visible')::int into m from jsonb_array_elements(public.detective_audit_overview()) x where x->>'case_id' = C::text;
+  if m <> 1 then raise exception 'FAIL overview not_visible %', m; end if;
+  raise notice 'ok an invisible object is marked without inventing a new hotspot position';
+
+  -- ------------------------------------------------------------------ image replacement
+  r := public.detective_audit_commit(C, S, B6, NEW_IMAGE, jsonb_build_array(
+    jsonb_build_object('evidence_id', E1, 'old_x', 20, 'old_y', 12, 'old_width', 10, 'old_height', 8,
+                       'x', 22, 'y', 14, 'width', 9, 'height', 8, 'status', 'CORRECTED', 'note', 're-placed on the new art',
+                       'old_image_path', OLD_IMAGE)));
+  if not (r->>'image_changed')::boolean then raise exception 'FAIL image change was not reported'; end if;
+  select image_path into img from public.detective_scenes where id = S;
+  if img <> NEW_IMAGE then raise exception 'FAIL scene image not replaced (%)', img; end if;
+  select count(*) into m from public.detective_evidence_audit
+    where batch_id = B6 and old_image_path = OLD_IMAGE and new_image_path = NEW_IMAGE;
+  if m <> 1 then raise exception 'FAIL audit trail did not record the image path change'; end if;
+  select count(*) into m from public.detective_evidence_reviews
+    where evidence_id = E1 and image_path_at_review = NEW_IMAGE and reviewed_x = 22 and reviewed_y = 14;
+  if m <> 1 then raise exception 'FAIL review state did not record the new image and coordinates'; end if;
+  select (x->>'reviewed')::int into m from jsonb_array_elements(public.detective_audit_overview()) x where x->>'case_id' = C::text;
+  if m <> 1 then raise exception 'FAIL overview reviewed after image change %', m; end if;
+  select (x->>'needs_review')::int into m from jsonb_array_elements(public.detective_audit_overview()) x where x->>'case_id' = C::text;
+  if m <> 1 then raise exception 'FAIL overview did not flag the stale review after image change %', m; end if;
+
+  -- A hotspot may stay in the same place on the new art; a fresh review makes it current again.
+  r := public.detective_audit_commit(C, S, B7, NEW_IMAGE, jsonb_build_array(
+    jsonb_build_object('evidence_id', E2, 'old_x', 40, 'old_y', 40, 'old_width', 10, 'old_height', 10,
+                       'x', 40, 'y', 40, 'width', 10, 'height', 10, 'status', 'CORRECT', 'note', 'still correct on the new art',
+                       'old_image_path', NEW_IMAGE)));
+  if (r->>'image_changed')::boolean then raise exception 'FAIL an unchanged image path was reported as changed'; end if;
+  select (x->>'reviewed')::int into m from jsonb_array_elements(public.detective_audit_overview()) x where x->>'case_id' = C::text;
+  if m <> 2 then raise exception 'FAIL re-verified review was not counted as current %', m; end if;
+  raise notice 'ok replacing the scene image keeps evidence ids and makes stale reviews come back for re-verification';
+
+  -- ------------------------------------------------------------------ access control
+  perform set_config('app.uid', P::text, false);
+  begin
+    perform public.detective_audit_overview();
+    raise exception 'FAIL a player could read the audit overview';
+  exception when others then
+    if sqlerrm <> 'forbidden' then raise; end if;
+  end;
+  begin
+    perform public.detective_audit_commit(C, S, gen_random_uuid(), null, jsonb_build_array(
+      jsonb_build_object('evidence_id', E1, 'old_x', 22, 'old_y', 14, 'old_width', 9, 'old_height', 8,
+                         'x', 22, 'y', 14, 'width', 9, 'height', 8, 'status', 'CORRECT', 'note', null,
+                         'old_image_path', NEW_IMAGE)));
+    raise exception 'FAIL a player could commit an audit';
+  exception when others then
+    if sqlerrm <> 'forbidden' then raise; end if;
+  end;
+  perform set_config('app.uid', A::text, false);
+  raise notice 'ok only administrators can read or commit an audit';
+
+  -- Leave the fixture in place (DRAFT) so a follow-up inspection is possible; clean the trail only.
+  delete from public.detective_evidence_audit where case_id = C;
+  delete from public.detective_audit_batches where case_id = C;
+  delete from public.detective_evidence_reviews where case_id = C;
+  delete from public.detective_cases where id = C;
+  raise notice 'PASS detective visual audit (overview, atomic commit, duplicates, stale rows, validation, image replacement, access)';
+end $$;

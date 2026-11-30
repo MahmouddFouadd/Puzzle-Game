@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import type { DetectiveEvidence, DetectiveSuspect, Investigation } from '../api'
-
-const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join('')
-const TONES = ['#f5a623', '#2dd4bf', '#a78bfa', '#f472b6', '#60a5fa']
+import { DetectivePortrait } from '../DetectivePortrait'
 
 type Reply = { suspect: string; evidence: string; text: string; contradiction: boolean; matched: boolean }
 
@@ -35,12 +33,11 @@ export function InterrogationPanel({ suspects, extra, confrontations, found, ar,
   if (!s) return (
     <div className="space-y-3">
       <p className="text-sm text-[#9fb0c4]">{ar ? 'اختار مشتبه به عشان تقرا ملفه وتواجهه بالأدلة اللي لقيتها.' : 'Pick a suspect to read their file and confront them with your evidence.'}</p>
-      {suspects.map((v, i) => {
+      {suspects.map((v) => {
         const e = x.get(v.id); const hits = confrontations.filter((c) => c.suspect_id === v.id)
         return (
           <button key={v.id} type="button" className="flex w-full items-center gap-3 rounded-xl border border-[#2a3a52] bg-[#0f1a2b] p-3 text-start transition hover:border-[#f5a623]" onClick={() => { setSel(v.id); setLast(null) }}>
-            {e?.portrait_path ? <img src={imageUrl(e.portrait_path)} alt="" className="h-14 w-14 rounded-full object-cover" />
-              : <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full font-display text-lg font-bold text-[#0b1220]" style={{ background: TONES[i % TONES.length] }} aria-hidden="true">{initials(ar ? v.name_ar : v.name)}</span>}
+            <DetectivePortrait src={imageUrl(e?.portrait_path ?? v.portrait_path ?? '')} name={ar ? v.name_ar : v.name} className="h-14 w-14 rounded-full object-cover" />
             <div className="min-w-0 flex-1">
               <b className="block">{ar ? v.name_ar : v.name}</b>
               <span className="block truncate text-xs text-[#9fb0c4]">{(ar ? e?.relationship_ar : v.relationship) ?? v.relationship}</span>

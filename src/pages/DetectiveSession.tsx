@@ -6,6 +6,7 @@ import { boardLink, detectiveError, finishDetective, inspectScene, loadDetective
   type DetectiveEvidence, type DetectivePayload, type DetectiveQuestion, type HintResult, type Relation } from '../detective/api'
 import { SceneViewer } from '../detective/SceneViewer'
 import { EvidenceCrop } from '../detective/EvidenceCrop'
+import { DetectivePortrait } from '../detective/DetectivePortrait'
 import { seededShuffle } from '../lib/shuffle'
 import { EvidenceBoard, RELATIONS } from '../detective/Board'
 import { immediateDetectiveImageUrl, resolveDetectiveImageUrl } from '../detective/imageUrl'
@@ -376,7 +377,7 @@ export default function DetectiveSession() {
               {p.suspects.length === 0 && <p className="text-sm text-[#9fb0c4]">{ar ? 'مفيش أشخاص في القضية دي.' : 'No people in this case.'}</p>}
               {p.suspects.map((s) => (
                 <article key={s.id} className="rounded-xl border border-[#2a3a52] bg-[#0f1a2b] p-3 space-y-2">
-                  <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-full bg-[#14233a] text-xl" aria-hidden="true">🧑</span>
+                  <div className="flex items-center gap-3"><DetectivePortrait src={imageUrl(s.portrait_path)} name={ar ? s.name_ar : s.name} className="h-11 w-11 rounded-full object-cover" />
                     <div><b>{ar ? s.name_ar : s.name}</b><div className="text-xs text-[#9fb0c4]">{ar ? s.description_ar : s.description}</div></div></div>
                   {s.alibi && <p className="text-sm"><span className="text-[#9fb0c4]">{ar ? 'أقواله عن مكانه: ' : 'Alibi: '}</span>{s.alibi}</p>}
                   {s.statements.map((st) => <blockquote key={st.id} className="border-s-4 border-[#f5a623] ps-3 text-sm italic">“{ar ? st.statement_ar : st.statement}”</blockquote>)}
