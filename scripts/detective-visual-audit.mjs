@@ -185,6 +185,7 @@ const json = {
 }
 writeFileSync(OUT_JSON, `${JSON.stringify(json, null, 2)}\n`)
 
+const observedCaseCount = new Set((observations?.cases ?? []).map((c) => c.slug)).size
 const lines = []
 lines.push('# Detective — Evidence Visual Audit (repository pass)')
 lines.push('')
@@ -206,6 +207,7 @@ lines.push(`- Scene images referenced: **${totals.scenes}** (image reachability:
 lines.push(`- Cases whose evidence counts are available in the repository: **${totals.cases_with_evidence_data}**`)
 lines.push(`- Evidence items whose counts are known: **${totals.evidence_in_repo}**; of these, **${totals.evidence_with_coordinates}** have hotspot coordinates in a committed pack`)
 lines.push(`- Cases not covered by the repository data: **${totals.cases_without_evidence_data}** (their rows live only in the production database; not inspected)`)
+lines.push(`- Cases visually inspected in this pass: **${observedCaseCount}**; cases still awaiting a human in front of the image: **${cases.length - observedCaseCount}**`)
 lines.push(`- Items inspected visually for this report (uncommitted observations): **${totals.inspected_items}** (${totals.observed_correct} covered, ${totals.observed_manual_review} ambiguous)`)
 lines.push(`- Items verified and committed through the admin workflow: **0**`)
 lines.push('')

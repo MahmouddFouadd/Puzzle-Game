@@ -1,6 +1,6 @@
 # Detective — Evidence Visual Audit (repository pass)
 
-Generated: 2026-11-30T12:10:49.665Z
+Generated: 2026-11-30T12:22:22.820Z
 
 > **No investigation is visually verified by this report.** It applies geometry and
 > content checks to the case packs committed to the repository, and separates those
@@ -18,6 +18,7 @@ Generated: 2026-11-30T12:10:49.665Z
 - Cases whose evidence counts are available in the repository: **8**
 - Evidence items whose counts are known: **78**; of these, **48** have hotspot coordinates in a committed pack
 - Cases not covered by the repository data: **8** (their rows live only in the production database; not inspected)
+- Cases visually inspected in this pass: **5**; cases still awaiting a human in front of the image: **11**
 - Items inspected visually for this report (uncommitted observations): **48** (46 covered, 2 ambiguous)
 - Items verified and committed through the admin workflow: **0**
 
