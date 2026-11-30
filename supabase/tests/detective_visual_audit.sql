@@ -21,6 +21,11 @@ declare
   B5 constant uuid := '7d000000-0000-4000-8000-0000000000b5';
   B6 constant uuid := '7d000000-0000-4000-8000-0000000000b6';
   B7 constant uuid := '7d000000-0000-4000-8000-0000000000b7';
+  E3 constant uuid := '7c000000-0000-4000-8000-0000000000c6';   -- temporary third item on S
+  CROSS_CASE constant uuid := '7c000000-0000-4000-8000-0000000000d1';
+  CROSS_VERSION constant uuid := '7c000000-0000-4000-8000-0000000000d2';
+  CROSS_SCENE constant uuid := '7c000000-0000-4000-8000-0000000000d3';
+  FOREIGN_EVIDENCE constant uuid := '7c000000-0000-4000-8000-0000000000d4';
   OLD_IMAGE constant text := 'media/detective/audit/scene-old.webp';
   NEW_IMAGE constant text := 'media/detective/audit/scene-new.webp';
   r jsonb;
@@ -333,6 +338,86 @@ begin
       raise exception 'FAIL a duplicate-id payload moved a hotspot';
     end if;
     raise notice 'ok a complete payload with a duplicate evidence id is refused and writes nothing';
+  end;
+
+  -- A payload may carry the right number of distinct ids while one of them belongs to another
+  -- scene. The completeness guard cannot see that, so the per-item lookup must refuse it with
+  -- audit_evidence_not_found, rolling back the scene image and every write attempted before it.
+  declare
+    v_batches_md5 text;
+    v_reviews_md5 text;
+    v_audit_md5 text;
+    v_e1_before numeric;
+    v_e2_before numeric;
+    v_e3_before numeric;
+    v_foreign_before numeric;
+  begin
+    insert into public.detective_cases(id, slug, title, title_ar, status, created_by)
+      values (CROSS_CASE, 'visual-audit-cross-fixture', 'Cross-scene fixture', 'قضية مشهد آخر', 'DRAFT', A);
+    insert into public.detective_case_versions(id, case_id, version_number, status, created_by)
+      values (CROSS_VERSION, CROSS_CASE, 1, 'DRAFT', A);
+    insert into public.detective_scenes(id, version_id, position, title, title_ar, image_path)
+      values (CROSS_SCENE, CROSS_VERSION, 1, 'Other scene', 'مشهد آخر', 'media/detective/audit/other.webp');
+    insert into public.detective_evidence(id, scene_id, evidence_key, internal_title, public_title, public_title_ar,
+        x, y, width, height)
+      values (FOREIGN_EVIDENCE, CROSS_SCENE, 'foreign', 'Foreign', 'Foreign', 'دليل خارجي', 30, 30, 10, 10);
+    -- A third item keeps the payload length equal to the scene count, so the request passes the
+    -- duplicate and completeness guards and reaches the ownership lookup.
+    insert into public.detective_evidence(id, scene_id, evidence_key, internal_title, public_title, public_title_ar,
+        x, y, width, height)
+      values (E3, S, 'cross_guard', 'Guard', 'Guard', 'حارس', 60, 60, 10, 10);
+
+    select md5(coalesce(string_agg(doc, '|' order by doc), '')) into v_batches_md5
+      from (select to_jsonb(bt)::text as doc from public.detective_audit_batches bt where bt.case_id = C) q;
+    select md5(coalesce(string_agg(doc, '|' order by doc), '')) into v_reviews_md5
+      from (select to_jsonb(rv)::text as doc from public.detective_evidence_reviews rv where rv.case_id = C) q;
+    select md5(coalesce(string_agg(doc, '|' order by doc), '')) into v_audit_md5
+      from (select to_jsonb(au)::text as doc from public.detective_evidence_audit au where au.case_id = C) q;
+    select x into v_e1_before from public.detective_evidence where id = E1;
+    select x into v_e2_before from public.detective_evidence where id = E2;
+    select x into v_e3_before from public.detective_evidence where id = E3;
+    select x into v_foreign_before from public.detective_evidence where id = FOREIGN_EVIDENCE;
+
+    begin
+      perform public.detective_audit_commit(C, S, gen_random_uuid(), NEW_IMAGE, jsonb_build_array(
+        jsonb_build_object('evidence_id', E1, 'old_x', 20, 'old_y', 12, 'old_width', 10, 'old_height', 8,
+                           'x', 22, 'y', 14, 'width', 9, 'height', 8, 'status', 'CORRECTED', 'note', 're-placed on the new art',
+                           'old_image_path', OLD_IMAGE),
+        jsonb_build_object('evidence_id', E2, 'old_x', 40, 'old_y', 40, 'old_width', 10, 'old_height', 10,
+                           'x', 40, 'y', 40, 'width', 10, 'height', 10, 'status', 'CORRECT', 'note', 'still correct',
+                           'old_image_path', OLD_IMAGE),
+        jsonb_build_object('evidence_id', FOREIGN_EVIDENCE, 'old_x', 30, 'old_y', 30, 'old_width', 10, 'old_height', 10,
+                           'x', 32, 'y', 32, 'width', 10, 'height', 10, 'status', 'CORRECTED', 'note', 'other scene',
+                           'old_image_path', OLD_IMAGE)));
+      raise exception 'FAIL an evidence id from another scene was accepted';
+    exception when others then
+      if sqlerrm <> 'audit_evidence_not_found' then raise; end if;
+    end;
+
+    select image_path into img from public.detective_scenes where id = S;
+    if img <> OLD_IMAGE then raise exception 'FAIL a cross-scene payload changed the scene image (%)', img; end if;
+    if (select x from public.detective_evidence where id = E1) <> v_e1_before
+       or (select x from public.detective_evidence where id = E2) <> v_e2_before
+       or (select x from public.detective_evidence where id = E3) <> v_e3_before
+       or (select x from public.detective_evidence where id = FOREIGN_EVIDENCE) <> v_foreign_before then
+      raise exception 'FAIL a cross-scene payload moved a hotspot';
+    end if;
+    if (select md5(coalesce(string_agg(doc, '|' order by doc), '')) from
+          (select to_jsonb(bt)::text as doc from public.detective_audit_batches bt where bt.case_id = C) q) <> v_batches_md5 then
+      raise exception 'FAIL a cross-scene payload changed a batch row';
+    end if;
+    if (select md5(coalesce(string_agg(doc, '|' order by doc), '')) from
+          (select to_jsonb(rv)::text as doc from public.detective_evidence_reviews rv where rv.case_id = C) q) <> v_reviews_md5 then
+      raise exception 'FAIL a cross-scene payload changed a review row';
+    end if;
+    if (select md5(coalesce(string_agg(doc, '|' order by doc), '')) from
+          (select to_jsonb(au)::text as doc from public.detective_evidence_audit au where au.case_id = C) q) <> v_audit_md5 then
+      raise exception 'FAIL a cross-scene payload changed an audit row';
+    end if;
+    raise notice 'ok an evidence id from another scene is refused and writes nothing';
+
+    delete from public.detective_evidence where id = E3;
+    delete from public.detective_cases where id = CROSS_CASE;
   end;
 
   r := public.detective_audit_commit(C, S, B6, NEW_IMAGE, jsonb_build_array(
