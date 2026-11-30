@@ -10,6 +10,8 @@ import {
   type ReviewStatus, type ViewTransform
 } from './audit'
 import { moveRect, resizeRect, type Handle, type Rect } from './hotspotGeometry'
+import { analyzeOverlaps } from './overlapAnalysis'
+import { OverlapRiskPanel } from './OverlapRiskPanel'
 
 type Scene = { id: string; position: number; title: string; title_ar: string; image_path: string }
 type Props = {
@@ -97,6 +99,11 @@ export function EvidenceAuditEditor({ caseId, caseTitle, caseTitleAr, scene, evi
     [evidence, drafts, pending, scene.image_path]
   )
   const unreviewed = useMemo(() => drafts.filter((d) => d.status === 'UNREVIEWED').length, [drafts])
+  const overlapRisks = useMemo(() => analyzeOverlaps(drafts), [drafts])
+  const overlapItems = useMemo(
+    () => drafts.map((d) => ({ id: d.id, title: d.public_title, titleAr: d.public_title_ar })),
+    [drafts]
+  )
 
   const commit = (next: AuditDraft[], record = true) => {
     setHistory((h) => (record ? pushHistory(h, next) : { ...h, present: next }))
@@ -524,12 +531,15 @@ export function EvidenceAuditEditor({ caseId, caseTitle, caseTitleAr, scene, evi
             </ul>
           </div>
 
+          <OverlapRiskPanel risks={overlapRisks} items={overlapItems} selected={selected} ar={ar} onSelect={setSelected} />
+
           {selectedDraft ? (
             <div className="card space-y-2">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="font-display text-xl">{selectedDraft.public_title_ar || selectedDraft.public_title}</h3>
                   <p className="text-sm opacity-70">{selectedDraft.public_title}</p>
+                  <p className="mt-0.5 truncate font-mono text-[10px] opacity-45" dir="ltr">{selectedDraft.evidence_key} · {selectedDraft.id}</p>
                 </div>
                 <div className="flex shrink-0 gap-1">
                   <button type="button" className="btn-ghost min-h-0 px-2 py-1 text-xs" onClick={() => goTo(-1)}
