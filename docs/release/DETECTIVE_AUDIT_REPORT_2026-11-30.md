@@ -3,6 +3,7 @@
 **Date:** 2026-11-30
 **Repository:** `MahmouddFouadd/Puzzle-Game`
 **Branch:** `audit/detective-mode-e2e` (from `main` @ `149c79d`, which includes the merged `0059_detective_evidence_visual_audit_repair.sql`)
+**Commit:** `92eef2c` (pushed)
 **Scope:** Detective Mode end-to-end review, Evidence Visual Audit UI repair, publish-gate hardening, tests
 **Production:** https://puzzle-game-652.pages.dev/admin/detective/audit (Supabase ref `zrbvgtqspekxrnnzegwh`) — **not verified from this environment; see §F**
 
@@ -188,7 +189,7 @@ Environment: local PostgreSQL 19 harness (CI uses PostgreSQL 16, Production 17).
 | Layer | Status |
 |---|---|
 | Locally verified | Code paths above, unit/UI tests, fresh 0001→0060 migration chain, six SQL suites, seeded-data queries |
-| Verified in CI | **Pending** — runs on the pushed branch / PR; see the PR page for the workflow result |
+| Verified in CI | **Yes** — “SQL tests (PostgreSQL 16)” run [46451872837](https://github.com/MahmouddFouadd/Puzzle-Game/actions/runs/46451872837) completed **success** on `92eef2c` |
 | Verified in Production | **No.** No Supabase credentials, service-role key or admin session are available in this environment, so the page, its API calls and the database aggregates could not be exercised |
 | Production data changed | **No.** No migration applied, no evidence edited, no review decision written |
 
@@ -225,7 +226,9 @@ Environment: local PostgreSQL 19 harness (CI uses PostgreSQL 16, Production 17).
 
 ## H. Pull request
 
-- **Branch:** `audit/detective-mode-e2e` — one focused change set: audit-integrity + publish gate + the UI gaps above.
+- **Branch:** `audit/detective-mode-e2e`, commit `92eef2c`, pushed to GitHub.
+- **Create link:** https://github.com/MahmouddFouadd/Puzzle-Game/pull/new/audit/detective-mode-e2e
+- This environment has no GitHub credential that can open a pull request (only the platform-managed push). The branch and its CI result are ready; opening the PR needs one click on the link above, or the repository owner’s token.
 - **Migration:** `0060_detective_publish_geometry_gate.sql` must be applied before the new frontend is expected to block invalid publishes; it is backwards compatible (it only adds errors) and does not alter existing published rows.
 - **Deployment requirements:** apply `0060` through the normal migration pipeline, deploy the frontend, then run the manual checks in §F.
 - **Screenshots:** none — this environment has no browser access to the authenticated admin app and no local Supabase instance, so UI changes were verified by unit render tests and the production build, not visually. The pull request therefore contains no fabricated screenshots.
