@@ -1,0 +1,1457 @@
+{
+  "audit_version": "phase1-production-content-audit-v1",
+  "cases": [
+    {
+      "case_id": "73000000-0000-0000-0000-000000000001",
+      "counts": {
+        "evidence": 9,
+        "hints": 3,
+        "questions": 9,
+        "scenes": 3,
+        "solutions": 1,
+        "stages": 3
+      },
+      "findings": [],
+      "questions": [
+        {
+          "answer_key": {
+            "option_id": "a"
+          },
+          "associated_evidence": [
+            "73004000-0000-0000-0000-000000000001",
+            "73004000-0000-0000-0000-000000000003"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "A door bolted from inside with nobody inside needs a remote method; the wire in the ash supplies it.",
+          "explanation_ar": "باب مُقفل من الداخل ولا أحد داخله يحتاج وسيلة عن بُعد؛ السلك في الرماد يوفّرها.",
+          "id": "031b7ec4-b2d5-43c9-8558-0c4bc775f806",
+          "options": [
+            {
+              "id": "a",
+              "text": "The bolt was pulled into place from the passage side with a wire later burned in the fireplace.",
+              "text_ar": "سُحب المزلاج من جهة الممر بسلك أُحرق لاحقًا في المدفأة."
+            },
+            {
+              "id": "b",
+              "text": "The bolt was set from inside by someone who stayed in the room.",
+              "text_ar": "أُقفل المزلاج من الداخل بواسطة شخص بقي في الغرفة."
+            },
+            {
+              "id": "c",
+              "text": "The lock is broken, so the door was never really closed.",
+              "text_ar": "القفل مكسور، لذا لم يُغلق الباب فعلًا."
+            },
+            {
+              "id": "d",
+              "text": "The housekeeper locked it from the corridor with the master key.",
+              "text_ar": "أغلقت مدبرة المنزل الباب من الممر بالمفتاح الرئيسي."
+            }
+          ],
+          "penalty": -3,
+          "points": 10,
+          "position": 1,
+          "prompt": "The library door is bolted from the inside and shows no sign of force. Which explanation fits?",
+          "prompt_ar": "باب المكتبة مُقفل من الداخل ولا يظهر أثر عنف. أي تفسير يتوافق؟",
+          "stage_id": "73002000-0000-0000-0000-000000000001"
+        },
+        {
+          "answer_key": {
+            "option_id": "b"
+          },
+          "associated_evidence": [
+            "73004000-0000-0000-0000-000000000005",
+            "73004000-0000-0000-0000-000000000007",
+            "73004000-0000-0000-0000-000000000004"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "Mud from the garden and tracks behind the shelf agree on a single route that never crosses the house.",
+          "explanation_ar": "طين الحديقة وآثار خلف الرف يتفقان على مسار واحد لا يعبر المنزل.",
+          "id": "8cf2736e-416d-4ec8-a77a-2a4b2afe9315",
+          "options": [
+            {
+              "id": "a",
+              "text": "In through the front door, out through a window.",
+              "text_ar": "دخل من الباب الأمامي وخرج من نافذة."
+            },
+            {
+              "id": "b",
+              "text": "In from the garden, through the hidden passage, and out the same way.",
+              "text_ar": "دخل من الحديقة عبر الممر المخفي وخرج بالطريق نفسه."
+            },
+            {
+              "id": "c",
+              "text": "In through the library door using the master key.",
+              "text_ar": "دخل من باب المكتبة بالمفتاح الرئيسي."
+            },
+            {
+              "id": "d",
+              "text": "In from the conservatory and out through the cellar.",
+              "text_ar": "دخل من الحديقة الشتوية وخرج من القبو."
+            }
+          ],
+          "penalty": -3,
+          "points": 20,
+          "position": 1,
+          "prompt": "Which route did the intruder take, from entry to exit?",
+          "prompt_ar": "أي مسار سلكه الدخيل من الدخول إلى الخروج؟",
+          "stage_id": "73002000-0000-0000-0000-000000000003"
+        },
+        {
+          "answer_key": {
+            "option_id": "c"
+          },
+          "associated_evidence": [
+            "73004000-0000-0000-0000-000000000004",
+            "73004000-0000-0000-0000-000000000005"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "A working latch plus recent tracks behind the shelf mean the shelf is a door, and the tracks show it was used.",
+          "explanation_ar": "مزلاج يعمل مع آثار حديثة خلف الرف يعنيان أن الرف باب، والآثار تظهر أنه استُخدم.",
+          "id": "a7753b7c-8153-453b-808e-dee7ebd37e3e",
+          "options": [
+            {
+              "id": "a",
+              "text": "A second library.",
+              "text_ar": "مكتبة ثانية."
+            },
+            {
+              "id": "b",
+              "text": "A storage cupboard with no exit.",
+              "text_ar": "خزانة تخزين بلا مخرج."
+            },
+            {
+              "id": "c",
+              "text": "A hidden passage that links the library to the garden side of the house.",
+              "text_ar": "ممر مخفي يربط المكتبة بجهة الحديقة في المنزل."
+            },
+            {
+              "id": "d",
+              "text": "A collapsed wall.",
+              "text_ar": "جدار منهار."
+            }
+          ],
+          "penalty": -3,
+          "points": 15,
+          "position": 1,
+          "prompt": "The brass latch behind the old book moves, and dust tracks pass behind the shelf. What is behind the bookcase?",
+          "prompt_ar": "المزلاج النحاسي خلف الكتاب القديم يتحرك، وآثار الغبار تمر خلف الرف. ماذا يوجد خلف رف الكتب؟",
+          "stage_id": "73002000-0000-0000-0000-000000000002"
+        },
+        {
+          "answer_key": {
+            "option_id": "d"
+          },
+          "associated_evidence": [
+            "73004000-0000-0000-0000-000000000009"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "The ledger is written as keys change hands, so a second entry after the party contradicts her statement.",
+          "explanation_ar": "يُكتب السجل عند انتقال المفاتيح، لذا فسجل ثانٍ بعد الحفل يناقض روايتها.",
+          "id": "2803cf7c-1221-4d35-8635-a6bb32dc747d",
+          "options": [
+            {
+              "id": "a",
+              "text": "The ledger agrees with her.",
+              "text_ar": "السجل يوافق روايتها."
+            },
+            {
+              "id": "b",
+              "text": "The master key was lost a month earlier.",
+              "text_ar": "فُقد المفتاح الرئيسي قبل شهر."
+            },
+            {
+              "id": "c",
+              "text": "Only the gardener could sign the key out.",
+              "text_ar": "الحديقي وحده كان يمكنه تسجيل المفتاح."
+            },
+            {
+              "id": "d",
+              "text": "The key was signed out again after the party began, so her account is incomplete.",
+              "text_ar": "سُجّل خروج المفتاح مرة أخرى بعد بدء الحفل، لذا روايتها ناقصة."
+            }
+          ],
+          "penalty": -3,
+          "points": 15,
+          "position": 2,
+          "prompt": "The housekeeper says the master key never left the office. What does the key ledger show?",
+          "prompt_ar": "تقول مدبرة المنزل إن المفتاح الرئيسي لم يخرج من المكتب. ماذا يُظهر سجل المفاتيح؟",
+          "stage_id": "73002000-0000-0000-0000-000000000002"
+        },
+        {
+          "answer_key": {
+            "option_id": "a"
+          },
+          "associated_evidence": [
+            "73004000-0000-0000-0000-000000000006",
+            "73004000-0000-0000-0000-000000000004",
+            "73004000-0000-0000-0000-000000000009"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "The papers are the work of the solicitor and the passage explains how he left the room sealed; the housekeeper handled keys but had no reason to open the envelope.",
+          "explanation_ar": "الأوراق هي عمل المحامي، والممر يفسر كيف ترك الغرفة مقفولة؛ المدبرة تعاملت مع المفاتيح لكن دون سبب لفتح الظرف.",
+          "id": "710068d5-b1c3-4702-9143-9b209f450228",
+          "options": [
+            {
+              "id": "a",
+              "text": "Julian Cross, the solicitor.",
+              "text_ar": "جوليان كروس، المحامي."
+            },
+            {
+              "id": "b",
+              "text": "Agnes Reed, the housekeeper.",
+              "text_ar": "أغنيس ريد، مدبرة المنزل."
+            },
+            {
+              "id": "c",
+              "text": "Eleanor Vale, the owner.",
+              "text_ar": "إليانور ڤيل، المالكة."
+            },
+            {
+              "id": "d",
+              "text": "An unknown visitor from the garden.",
+              "text_ar": "زائر مجهول من الحديقة."
+            }
+          ],
+          "penalty": -3,
+          "points": 20,
+          "position": 2,
+          "prompt": "Who had a reason to open the inheritance papers and the means to stage a sealed room?",
+          "prompt_ar": "من كان لديه سبب لفتح أوراق الميراث ووسيلة لتدبير غرفة مقفولة؟",
+          "stage_id": "73002000-0000-0000-0000-000000000003"
+        },
+        {
+          "answer_key": {
+            "option_id": "b"
+          },
+          "associated_evidence": [
+            "73004000-0000-0000-0000-000000000002"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "Nothing in the injuries or the mechanism needs a chess piece; its only function in the room is misdirection.",
+          "explanation_ar": "لا شيء في الإصابات أو الآلية يحتاج قطعة شطرنج؛ وظيفتها الوحيدة في الغرفة هي التضليل.",
+          "id": "f9273723-6b38-4e91-b3c0-8f83cd48c097",
+          "options": [
+            {
+              "id": "a",
+              "text": "It is the weapon used in the crime.",
+              "text_ar": "هي الأداة المستخدمة في الجريمة."
+            },
+            {
+              "id": "b",
+              "text": "It is a distraction placed to pull attention away from the bookcase.",
+              "text_ar": "هي تشتيت وُضع ليصرف الانتباه عن رف الكتب."
+            },
+            {
+              "id": "c",
+              "text": "It proves a game was in progress during the crime.",
+              "text_ar": "تثبت أن لعبة كانت جارية أثناء الجريمة."
+            },
+            {
+              "id": "d",
+              "text": "It is part of the passage mechanism.",
+              "text_ar": "هي جزء من آلية الممر."
+            }
+          ],
+          "penalty": -3,
+          "points": 10,
+          "position": 2,
+          "prompt": "A chess piece lies on the floor beside the desk. How should you read it?",
+          "prompt_ar": "قطعة شطرنج على الأرض بجوار المكتب. كيف تقرأها؟",
+          "stage_id": "73002000-0000-0000-0000-000000000001"
+        },
+        {
+          "answer_key": {
+            "option_id": "c"
+          },
+          "associated_evidence": [
+            "73004000-0000-0000-0000-000000000001",
+            "73004000-0000-0000-0000-000000000003",
+            "73004000-0000-0000-0000-000000000004",
+            "73004000-0000-0000-0000-000000000005"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "Each link removes one alternative: no forced entry, nobody inside, and a route that exists.",
+          "explanation_ar": "كل حلقة تلغي بديلًا: لا دخول بالقوة، ولا أحد في الداخل، ومسار موجود.",
+          "id": "549b5115-b30c-4891-8f26-8012076e0c8c",
+          "options": [
+            {
+              "id": "a",
+              "text": "The chess piece and the stopped watch.",
+              "text_ar": "قطعة الشطرنج والساعة المتوقفة."
+            },
+            {
+              "id": "b",
+              "text": "The muddy print on its own.",
+              "text_ar": "الأثر الموحل وحده."
+            },
+            {
+              "id": "c",
+              "text": "The bolted door, the wire in the ash, the working latch and the dust tracks.",
+              "text_ar": "الباب المقفل والسلك في الرماد والمزلاج العامل وآثار الغبار."
+            },
+            {
+              "id": "d",
+              "text": "The key ledger and the wax seal.",
+              "text_ar": "سجل المفاتيح والختم الشمعي."
+            }
+          ],
+          "penalty": -3,
+          "points": 20,
+          "position": 3,
+          "prompt": "Which chain of evidence makes the sealed-room explanation hold?",
+          "prompt_ar": "أي سلسلة أدلة تجعل تفسير الغرفة المقفولة متماسكًا؟",
+          "stage_id": "73002000-0000-0000-0000-000000000003"
+        },
+        {
+          "answer_key": {
+            "option_id": "d"
+          },
+          "associated_evidence": [
+            "73004000-0000-0000-0000-000000000006",
+            "73004000-0000-0000-0000-000000000007"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "Garden mud and a seal opened by hand put the intruder on the outside route and at the papers.",
+          "explanation_ar": "طين الحديقة وختم فُتح بيد تضع الدخيل على المسار الخارجي وعند الأوراق.",
+          "id": "ec418620-292e-4e66-a669-840a2a7f3f5b",
+          "options": [
+            {
+              "id": "a",
+              "text": "Both belong to the household staff.",
+              "text_ar": "كلاهما يعود لطاقم المنزل."
+            },
+            {
+              "id": "b",
+              "text": "Both were made after the body was found.",
+              "text_ar": "كلاهما حدث بعد العثور على الجسد."
+            },
+            {
+              "id": "c",
+              "text": "Both point to the housekeeper.",
+              "text_ar": "كلاهما يشير إلى مدبرة المنزل."
+            },
+            {
+              "id": "d",
+              "text": "Both say the room was entered from outside the house, not through the corridor.",
+              "text_ar": "كلاهما يقول إن الغرفة دُخلت من خارج المنزل لا من الممر."
+            }
+          ],
+          "penalty": -3,
+          "points": 10,
+          "position": 3,
+          "prompt": "The inheritance envelope is open, its wax seal broken, and a muddy boot print comes from the garden side. What do the two traces share?",
+          "prompt_ar": "ظرف الميراث مفتوح وختمه الشمعي مكسور، وأثر حذاء موحل قادم من جهة الحديقة. ما الذي يجمعهما؟",
+          "stage_id": "73002000-0000-0000-0000-000000000001"
+        },
+        {
+          "answer_key": {
+            "option_id": "a"
+          },
+          "associated_evidence": [
+            "73004000-0000-0000-0000-000000000008"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "A watch stops when it is struck in a struggle, which places the violence before the sealed room was discovered.",
+          "explanation_ar": "تتوقف الساعة عند ضربها في عراك، ما يضع العنف قبل اكتشاف الغرفة المقفولة.",
+          "id": "ece1918f-7bda-4d91-98c3-c6f5f321335e",
+          "options": [
+            {
+              "id": "a",
+              "text": "The struggle that stopped the watch, before the door was found bolted.",
+              "text_ar": "العراك الذي أوقف الساعة، قبل أن يُوجد الباب مقفلًا."
+            },
+            {
+              "id": "b",
+              "text": "The moment the guests arrived.",
+              "text_ar": "لحظة وصول الضيوف."
+            },
+            {
+              "id": "c",
+              "text": "The time the will was signed.",
+              "text_ar": "وقت توقيع الوصية."
+            },
+            {
+              "id": "d",
+              "text": "The time the housekeeper left the kitchen.",
+              "text_ar": "وقت مغادرة المدبرة المطبخ."
+            }
+          ],
+          "penalty": -3,
+          "points": 15,
+          "position": 3,
+          "prompt": "The pocket watch stopped at 11:40. What does that time fix in the reconstruction?",
+          "prompt_ar": "توقفت ساعة الجيب عند 11:40. أي وقت تحدده في إعادة البناء؟",
+          "stage_id": "73002000-0000-0000-0000-000000000002"
+        }
+      ],
+      "slug": "the-sealed-manor",
+      "title": "The Sealed Manor",
+      "version_id": "73000000-0000-0000-0000-000000000002"
+    },
+    {
+      "case_id": "74000000-0000-0000-0000-000000000001",
+      "counts": {
+        "evidence": 9,
+        "hints": 3,
+        "questions": 9,
+        "scenes": 3,
+        "solutions": 1,
+        "stages": 3
+      },
+      "findings": [],
+      "questions": [
+        {
+          "answer_key": {
+            "option_id": "a"
+          },
+          "associated_evidence": [
+            "74004000-0000-0000-0000-000000000004"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "A lining tears where something flat is forced in and dragged out; the shape matches a folded telegram.",
+          "explanation_ar": "تُمزق البطانة حين يُحشر شيء مسطح ويُسحب؛ الشكل يطابق برقية مطوية.",
+          "id": "ac6a6a4b-f27e-4e35-8fd0-84578a860209",
+          "options": [
+            {
+              "id": "a",
+              "text": "The telegram was hidden inside the lining and pulled out in a hurry.",
+              "text_ar": "أُخفيت البرقية داخل البطانة وسُحبت على عجل."
+            },
+            {
+              "id": "b",
+              "text": "The briefcase is old and worn.",
+              "text_ar": "الحقيبة قديمة ومهترئة."
+            },
+            {
+              "id": "c",
+              "text": "The envoy was carrying a weapon.",
+              "text_ar": "كان الموفد يحمل سلاحًا."
+            },
+            {
+              "id": "d",
+              "text": "The briefcase was searched at customs.",
+              "text_ar": "فُتشت الحقيبة في الجمارك."
+            }
+          ],
+          "penalty": -3,
+          "points": 15,
+          "position": 1,
+          "prompt": "The lining of the diplomatic briefcase is torn. What does that tell you?",
+          "prompt_ar": "بطانة الحقيبة الدبلوماسية ممزقة. ماذا يخبرك ذلك؟",
+          "stage_id": "74002000-0000-0000-0000-000000000002"
+        },
+        {
+          "answer_key": {
+            "option_id": "b"
+          },
+          "associated_evidence": [
+            "74004000-0000-0000-0000-000000000001"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "The stamp is the time mark of the archive itself; when it disagrees with the register, the paper was handled after filing.",
+          "explanation_ar": "الختم هو علامة وقت الأرشيف نفسه؛ وحين يخالف السجل يكون الورق قد جرى التعامل معه بعد الحفظ.",
+          "id": "e17bd353-aea9-4732-9276-13878d6e8b89",
+          "options": [
+            {
+              "id": "a",
+              "text": "The stamp is simply worn.",
+              "text_ar": "الختم مهترئ ببساطة."
+            },
+            {
+              "id": "b",
+              "text": "The file was re-stamped after the removal to hide when the telegram left the archive.",
+              "text_ar": "أُعيد ختم الملف بعد الإزالة لإخفاء وقت خروج البرقية من الأرشيف."
+            },
+            {
+              "id": "c",
+              "text": "The telegram was filed in the wrong year.",
+              "text_ar": "حُفظت البرقية في السنة الخطأ."
+            },
+            {
+              "id": "d",
+              "text": "The register was written by another office.",
+              "text_ar": "كُتب السجل في مكتب آخر."
+            }
+          ],
+          "penalty": -3,
+          "points": 10,
+          "position": 1,
+          "prompt": "The archive stamp does not match the register for that day. What does the mismatch mean?",
+          "prompt_ar": "ختم الأرشيف لا يطابق سجل ذلك اليوم. ماذا يعني هذا التعارض؟",
+          "stage_id": "74002000-0000-0000-0000-000000000001"
+        },
+        {
+          "answer_key": {
+            "option_id": "c"
+          },
+          "associated_evidence": [
+            "74004000-0000-0000-0000-000000000009",
+            "74004000-0000-0000-0000-000000000001"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "The vote schedule turns the theft into a political instrument: the only measurable gain is delay.",
+          "explanation_ar": "جدول التصويت يحوّل السرقة إلى أداة سياسية: المكسب الوحيد القابل للقياس هو التأجيل.",
+          "id": "f1a4cc3c-99eb-4aa1-853e-b8ef921756b7",
+          "options": [
+            {
+              "id": "a",
+              "text": "The archivist, who wanted a quieter register.",
+              "text_ar": "أمينة الأرشيف التي أرادت سجلًا أهدأ."
+            },
+            {
+              "id": "b",
+              "text": "The railway, which avoided a diplomatic trip.",
+              "text_ar": "السكة التي تجنبت رحلة دبلوماسية."
+            },
+            {
+              "id": "c",
+              "text": "Anyone who needed the peace vote delayed.",
+              "text_ar": "كل من كان يحتاج تأجيل تصويت السلام."
+            },
+            {
+              "id": "d",
+              "text": "The telegraph office, which billed for a second wire.",
+              "text_ar": "مكتب التلغراف الذي حاسب على سلك ثانٍ."
+            }
+          ],
+          "penalty": -3,
+          "points": 20,
+          "position": 1,
+          "prompt": "Who gained from the telegram disappearing on that specific day?",
+          "prompt_ar": "من استفاد من اختفاء البرقية في ذلك اليوم تحديدًا؟",
+          "stage_id": "74002000-0000-0000-0000-000000000003"
+        },
+        {
+          "answer_key": {
+            "option_id": "d"
+          },
+          "associated_evidence": [
+            "74004000-0000-0000-0000-000000000008",
+            "74004000-0000-0000-0000-000000000003",
+            "74004000-0000-0000-0000-000000000002"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "A genuine seal, a signed key and a rewritten original describe an internal order, not an outside theft.",
+          "explanation_ar": "ختم أصلي ومفتاح موقّع وأصل أُعيدت كتابته تصف أمرًا داخليًا لا سرقة خارجية.",
+          "id": "74b6acd1-2ddb-45e8-9c11-355256ab6364",
+          "options": [
+            {
+              "id": "a",
+              "text": "The archive was robbed by a foreign agent.",
+              "text_ar": "سُرق الأرشيف بواسطة عميل أجنبي."
+            },
+            {
+              "id": "b",
+              "text": "The archivist acted alone for personal gain.",
+              "text_ar": "تصرفت أمينة الأرشيف وحدها لمكسب شخصي."
+            },
+            {
+              "id": "c",
+              "text": "The telegram was never in the archive.",
+              "text_ar": "البرقية لم تكن في الأرشيف أصلًا."
+            },
+            {
+              "id": "d",
+              "text": "The order to remove the telegram came from inside the ministry.",
+              "text_ar": "أمر إزالة البرقية جاء من داخل الوزارة."
+            }
+          ],
+          "penalty": -3,
+          "points": 20,
+          "position": 2,
+          "prompt": "Three traces point to one office. Which conclusion follows?",
+          "prompt_ar": "ثلاثة آثار تشير إلى مكتب واحد. أي استنتاج يترتب؟",
+          "stage_id": "74002000-0000-0000-0000-000000000003"
+        },
+        {
+          "answer_key": {
+            "option_id": "a"
+          },
+          "associated_evidence": [
+            "74004000-0000-0000-0000-000000000005",
+            "74004000-0000-0000-0000-000000000007"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "The watch fixes when the meeting was planned; the ticket fixes when the envoy was actually on the platform. The gap is the move.",
+          "explanation_ar": "تحدد الساعة وقت الاجتماع المخطط، وتحدد التذكرة وجود الموفد فعلًا على الرصيف. الفارق هو النقل.",
+          "id": "8e927fac-e650-41d0-9190-f67931526394",
+          "options": [
+            {
+              "id": "a",
+              "text": "The meeting was moved earlier, and the watch stopped at the original time.",
+              "text_ar": "نُقل الاجتماع إلى وقت أبكر، وتوقفت الساعة عند الوقت الأصلي."
+            },
+            {
+              "id": "b",
+              "text": "The meeting never happened.",
+              "text_ar": "الاجتماع لم يحدث أبدًا."
+            },
+            {
+              "id": "c",
+              "text": "The watch belongs to someone else.",
+              "text_ar": "الساعة تعود لشخص آخر."
+            },
+            {
+              "id": "d",
+              "text": "The ticket was bought after the meeting.",
+              "text_ar": "شُريت التذكرة بعد الاجتماع."
+            }
+          ],
+          "penalty": -3,
+          "points": 15,
+          "position": 2,
+          "prompt": "The platform ticket and the stopped watch disagree about the meeting. What is the correct reading?",
+          "prompt_ar": "تذكرة الرصيف والساعة المتوقفة تختلفان حول الاجتماع. ما القراءة الصحيحة؟",
+          "stage_id": "74002000-0000-0000-0000-000000000002"
+        },
+        {
+          "answer_key": {
+            "option_id": "b"
+          },
+          "associated_evidence": [
+            "74004000-0000-0000-0000-000000000002"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "A carbon copy is made at the same moment as the original, so the times must match unless the original was replaced.",
+          "explanation_ar": "النسخة الكربونية تُصنع في اللحظة نفسها مع الأصل، لذا يجب أن يتطابق التوقيتان إلا إذا استُبدل الأصل.",
+          "id": "cde65dc5-e126-479a-a82d-3222211fe76a",
+          "options": [
+            {
+              "id": "a",
+              "text": "Two telegrams were sent on the same day.",
+              "text_ar": "أُرسلت برقيتان في اليوم نفسه."
+            },
+            {
+              "id": "b",
+              "text": "The filed original was rewritten so the telegram would fall outside the meeting window.",
+              "text_ar": "أُعيد كتابة الأصل المحفوظ لتقع البرقية خارج نافذة الاجتماع."
+            },
+            {
+              "id": "c",
+              "text": "The carbon copy is a forgery.",
+              "text_ar": "النسخة الكربونية مزورة."
+            },
+            {
+              "id": "d",
+              "text": "The telegraph office used two clocks.",
+              "text_ar": "استخدم مكتب التلغراف ساعتين."
+            }
+          ],
+          "penalty": -3,
+          "points": 10,
+          "position": 2,
+          "prompt": "The carbon copy carries a different time from the filed original. What does that reveal?",
+          "prompt_ar": "النسخة الكربونية تحمل توقيتًا مختلفًا عن الأصل المحفوظ. ماذا يكشف ذلك؟",
+          "stage_id": "74002000-0000-0000-0000-000000000001"
+        },
+        {
+          "answer_key": {
+            "option_id": "c"
+          },
+          "associated_evidence": [
+            "74004000-0000-0000-0000-000000000006"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "A resealed wire shows deliberate access that was meant to look untouched.",
+          "explanation_ar": "سلك أُعيد ختمه يُظهر وصولًا متعمدًا أُريد له أن يبدو سليمًا.",
+          "id": "1131bd58-f1d2-474f-a6a9-7b46d3d6a810",
+          "options": [
+            {
+              "id": "a",
+              "text": "The wire was damaged in transit.",
+              "text_ar": "تلف السلك أثناء النقل."
+            },
+            {
+              "id": "b",
+              "text": "The telegraph office reseals wires every morning.",
+              "text_ar": "مكتب التلغراف يعيد ختم الأسلاك كل صباح."
+            },
+            {
+              "id": "c",
+              "text": "Someone opened the line and closed it again to hide that the telegram passed through.",
+              "text_ar": "فتح أحدهم الخط وأغلقه مرة أخرى لإخفاء مرور البرقية."
+            },
+            {
+              "id": "d",
+              "text": "The seal is a copy.",
+              "text_ar": "الختم نسخة."
+            }
+          ],
+          "penalty": -3,
+          "points": 15,
+          "position": 3,
+          "prompt": "The telegraph wire seal was broken and then refitted. What does that prove?",
+          "prompt_ar": "كُسر ختم سلك التلغراف ثم أُعيد تركيبه. ماذا يثبت ذلك؟",
+          "stage_id": "74002000-0000-0000-0000-000000000002"
+        },
+        {
+          "answer_key": {
+            "option_id": "d"
+          },
+          "associated_evidence": [
+            "74004000-0000-0000-0000-000000000003",
+            "74004000-0000-0000-0000-000000000009",
+            "74004000-0000-0000-0000-000000000002"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "Mira altered the stamp to protect a colleague but had no power to order the removal; the minister had the authority, the motive and a false denial.",
+          "explanation_ar": "غيّرت ميرا الختم لحماية زميل لكن لم تكن تملك سلطة الأمر بالإزالة؛ الوزير كان يملك السلطة والدافع وإنكارًا كاذبًا.",
+          "id": "8436a3a8-8017-49eb-b21d-f9d5c53155ee",
+          "options": [
+            {
+              "id": "a",
+              "text": "Mira Sol, the archivist.",
+              "text_ar": "ميرا سول، أمينة الأرشيف."
+            },
+            {
+              "id": "b",
+              "text": "Tomas Reed, the rail envoy.",
+              "text_ar": "توماس ريد، موفد السكة."
+            },
+            {
+              "id": "c",
+              "text": "An unidentified clerk.",
+              "text_ar": "كاتب مجهول."
+            },
+            {
+              "id": "d",
+              "text": "Minister Adrian Vale.",
+              "text_ar": "الوزير أدريان ڤيل."
+            }
+          ],
+          "penalty": -3,
+          "points": 20,
+          "position": 3,
+          "prompt": "Which suspect had archive authority, denied ordering the archive opened, and needed the vote delayed?",
+          "prompt_ar": "أي مشتبه كان لديه سلطة على الأرشيف، وأنكر أمر فتحه، وكان يحتاج تأجيل التصويت؟",
+          "stage_id": "74002000-0000-0000-0000-000000000003"
+        },
+        {
+          "answer_key": {
+            "option_id": "a"
+          },
+          "associated_evidence": [
+            "74004000-0000-0000-0000-000000000003",
+            "74004000-0000-0000-0000-000000000008"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "A genuine seal and a signed key entry exclude an outside intruder; both point inward.",
+          "explanation_ar": "ختم أصلي وقيد مفتاح موقّع يستبعدان دخيلًا من الخارج؛ كلاهما يشير إلى الداخل.",
+          "id": "8840a2ce-3982-4f47-815a-6706271a697d",
+          "options": [
+            {
+              "id": "a",
+              "text": "The removal was done from inside the ministry with official authority.",
+              "text_ar": "تمت الإزالة من داخل الوزارة بسلطة رسمية."
+            },
+            {
+              "id": "b",
+              "text": "An outsider broke into the archive.",
+              "text_ar": "اقتحم غريب الأرشيف."
+            },
+            {
+              "id": "c",
+              "text": "The key log was forged.",
+              "text_ar": "سجل المفاتيح مزور."
+            },
+            {
+              "id": "d",
+              "text": "The seal was replaced after the theft.",
+              "text_ar": "استُبدل الختم بعد السرقة."
+            }
+          ],
+          "penalty": -3,
+          "points": 10,
+          "position": 3,
+          "prompt": "The key log records an official borrowing, and the ministry seal is genuine. What do the two establish?",
+          "prompt_ar": "سجل المفاتيح يسجل استعارة رسمية، والختم الوزاري أصلي. ماذا يثبت الاثنان؟",
+          "stage_id": "74002000-0000-0000-0000-000000000001"
+        }
+      ],
+      "slug": "the-vanished-telegram",
+      "title": "The Vanished Telegram",
+      "version_id": "74000000-0000-0000-0000-000000000002"
+    },
+    {
+      "case_id": "4e872288-438a-4ff6-870f-ca2f491373ba",
+      "counts": {
+        "evidence": 12,
+        "hints": 3,
+        "questions": 9,
+        "scenes": 4,
+        "solutions": 1,
+        "stages": 3
+      },
+      "findings": [],
+      "questions": [
+        {
+          "answer_key": {
+            "option_id": "a"
+          },
+          "associated_evidence": [
+            "95b32982-da0d-4f7b-842e-a2c4d072f91c",
+            "7a87a05c-875e-48cb-838e-317c207aee44"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "Blood on the seat and on the metal edge cannot come from one impact; the second trace appears when the body is moved.",
+          "explanation_ar": "لا يمكن أن ينتج الدم على المقعد وعلى الحافة المعدنية عن ضربة واحدة؛ الأثر الثاني يظهر عند نقل الجسد.",
+          "id": "44ca41e7-f224-4351-a24c-3b84a45ca333",
+          "options": [
+            {
+              "id": "a",
+              "text": "The scene was rearranged: one trace belongs to the struggle, the other to moving the body.",
+              "text_ar": "تم ترتيب مسرح الجريمة: أثر من العراك وآخر من نقل الجسد."
+            },
+            {
+              "id": "b",
+              "text": "The victim was attacked twice in the same place.",
+              "text_ar": "تعرضت الضحية للهجوم مرتين في المكان نفسه."
+            },
+            {
+              "id": "c",
+              "text": "Both traces are rain water coloured by the seat fabric.",
+              "text_ar": "الأثران مياه أمطار تلونت بقماش المقعد."
+            },
+            {
+              "id": "d",
+              "text": "The luggage rack was cleaned before the train left.",
+              "text_ar": "تم تنظيف رف الأمتعة قبل انطلاق القطار."
+            }
+          ],
+          "penalty": -3,
+          "points": 10,
+          "position": 1,
+          "prompt": "Two separate blood traces were found: on the seat and on the metal edge of the luggage rack. What does that tell you?",
+          "prompt_ar": "وُجد أثرا دم منفصلان: على المقعد وعلى الحافة المعدنية لرف الأمتعة. ماذا يعني ذلك؟",
+          "stage_id": "62010000-0000-0000-0000-000000000001"
+        },
+        {
+          "answer_key": {
+            "option_id": "b"
+          },
+          "associated_evidence": [
+            "a2ba2df3-e547-4113-ad95-2bcf2a913cbe",
+            "51190541-5d08-4368-9a63-dd0d8ca645a9",
+            "52bf6e98-11e7-480f-8334-2ec00a933cfc"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "The punch is made by the railway, not by the witness, so when it contradicts his timing the statement fails.",
+          "explanation_ar": "الختم تصنعه السكة لا الشاهد، فإذا ناقض توقيته سقطت روايته.",
+          "id": "9a6825ac-bff0-41b0-a750-bdcad449f9d7",
+          "options": [
+            {
+              "id": "a",
+              "text": "The station clock is running fast.",
+              "text_ar": "ساعة المحطة متقدمة."
+            },
+            {
+              "id": "b",
+              "text": "The account of an empty corridor at that minute is false.",
+              "text_ar": "رواية خلو الممر في تلك الدقيقة غير صحيحة."
+            },
+            {
+              "id": "c",
+              "text": "The train left the station early.",
+              "text_ar": "غادر القطار المحطة مبكرًا."
+            },
+            {
+              "id": "d",
+              "text": "The punch marks were forged.",
+              "text_ar": "علامات الختم مزورة."
+            }
+          ],
+          "penalty": -3,
+          "points": 15,
+          "position": 1,
+          "prompt": "The punch marks and the station clock disagree with the attendant account of when the corridor was empty. What does that establish?",
+          "prompt_ar": "علامات الختم وساعة المحطة لا تتفقان مع رواية المراقب عن وقت خلو الممر. ماذا يثبت ذلك؟",
+          "stage_id": "62010000-0000-0000-0000-000000000002"
+        },
+        {
+          "answer_key": {
+            "option_id": "c"
+          },
+          "associated_evidence": [
+            "a5477f28-b67a-4865-8fb0-94ccd590b6eb",
+            "5b96ace1-48c3-4549-b6ca-6fcfdea98ffc"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "Karim had the access but lied to hide that he let someone through; the contract dispute belongs to the partner.",
+          "explanation_ar": "كان لكريم الوصول لكنه كذب ليخفي أنه سمح لشخص بالمرور؛ النزاع على العقد يخص الشريك.",
+          "id": "f0383310-ddd9-42b0-9e33-653f5c59ea0b",
+          "options": [
+            {
+              "id": "a",
+              "text": "Nadia, the passenger in the seat.",
+              "text_ar": "نادية، الراكبة على المقعد."
+            },
+            {
+              "id": "b",
+              "text": "Karim, the attendant.",
+              "text_ar": "كريم، مراقب القطار."
+            },
+            {
+              "id": "c",
+              "text": "Fares, the business partner.",
+              "text_ar": "فارس، الشريك في العمل."
+            },
+            {
+              "id": "d",
+              "text": "An unidentified passenger from the platform.",
+              "text_ar": "راكب مجهول من الرصيف."
+            }
+          ],
+          "penalty": -3,
+          "points": 15,
+          "position": 1,
+          "prompt": "Who had a motive tied to the contract, a reason to meet the victim privately, and access through the service corridor?",
+          "prompt_ar": "من كان لديه دافع مرتبط بالعقد، وسبب للقاء الضحية على انفراد، ووصول عبر ممر الخدمة؟",
+          "stage_id": "62010000-0000-0000-0000-000000000003"
+        },
+        {
+          "answer_key": {
+            "option_id": "d"
+          },
+          "associated_evidence": [
+            "9dc432a0-1148-43d9-81c1-20d802040bd9"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "A blind corridor is where a suspect moves unobserved; the reconstruction has to come from the bags, the thread and the punches.",
+          "explanation_ar": "الممر الأعمى هو حيث يتحرك المشتبه به بلا رقابة؛ إعادة البناء تأتي من الحقائب والخيط والختوم.",
+          "id": "123edcbb-b80f-427a-823d-fdeded725a5c",
+          "options": [
+            {
+              "id": "a",
+              "text": "The camera recorded the whole attack.",
+              "text_ar": "سجّلت الكاميرا الهجوم كاملًا."
+            },
+            {
+              "id": "b",
+              "text": "The attacker switched the camera off.",
+              "text_ar": "أطفأ المهاجم الكاميرا."
+            },
+            {
+              "id": "c",
+              "text": "The platform door was never used that night.",
+              "text_ar": "لم يُستخدم باب الرصيف تلك الليلة."
+            },
+            {
+              "id": "d",
+              "text": "The service corridor has no camera coverage, so that route must be rebuilt from physical traces.",
+              "text_ar": "ممر الخدمة بلا تغطية كاميرا، لذا يجب إعادة بناء ذلك المسار من الآثار المادية."
+            }
+          ],
+          "penalty": -3,
+          "points": 15,
+          "position": 2,
+          "prompt": "The camera pole covers the platform door only. What does that mean for the reconstruction?",
+          "prompt_ar": "كاميرا المراقبة تغطي باب الرصيف فقط. ماذا يعني ذلك لإعادة البناء؟",
+          "stage_id": "62010000-0000-0000-0000-000000000002"
+        },
+        {
+          "answer_key": {
+            "option_id": "a"
+          },
+          "associated_evidence": [
+            "2f448f00-839b-4b6c-a302-8e49bc9981b5",
+            "e0bf0dd3-743f-463d-9715-f5584ea59571",
+            "a5477f28-b67a-4865-8fb0-94ccd590b6eb"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "Exit, handling of the bags and motive are three independent links that converge on one person.",
+          "explanation_ar": "الخروج والتعامل مع الحقائب والدافع ثلاث حلقات مستقلة تلتقي عند شخص واحد.",
+          "id": "3382cd06-1c33-428f-ae78-69305c3e3f83",
+          "options": [
+            {
+              "id": "a",
+              "text": "The torn ticket on the platform, the thread on the latch, and the contract dispute.",
+              "text_ar": "التذكرة الممزقة على الرصيف، والخيط في المزلاج، والنزاع على العقد."
+            },
+            {
+              "id": "b",
+              "text": "The rainy window and the passenger list.",
+              "text_ar": "النافذة الممطرة وقائمة الركاب."
+            },
+            {
+              "id": "c",
+              "text": "The knife bag alone.",
+              "text_ar": "كيس السكين وحده."
+            },
+            {
+              "id": "d",
+              "text": "The camera pole and the station clock.",
+              "text_ar": "عمود الكاميرا وساعة المحطة."
+            }
+          ],
+          "penalty": -3,
+          "points": 15,
+          "position": 2,
+          "prompt": "Which evidence chain makes the case hold against a challenge?",
+          "prompt_ar": "أي سلسلة أدلة تجعل القضية تصمد أمام الطعن؟",
+          "stage_id": "62010000-0000-0000-0000-000000000003"
+        },
+        {
+          "answer_key": {
+            "option_id": "b"
+          },
+          "associated_evidence": [
+            "2f448f00-839b-4b6c-a302-8e49bc9981b5",
+            "6b65d1e1-6000-482c-a7c0-a3095ab3634e"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "A torn ticket whose other half lies on the platform puts its owner outside the compartment at departure: a rushed exit, not an inspection.",
+          "explanation_ar": "تذكرة ممزقة نصفها الآخر على الرصيف تضع صاحبها خارج العربة عند المغادرة: خروج متسرع لا تفتيش.",
+          "id": "cde17f32-f07b-4ba8-b86f-caff7eb0ac37",
+          "options": [
+            {
+              "id": "a",
+              "text": "The victim bought two tickets.",
+              "text_ar": "اشترت الضحية تذكرتين."
+            },
+            {
+              "id": "b",
+              "text": "Someone tore the ticket while leaving the train in a hurry and left half of it behind.",
+              "text_ar": "مزّق أحدهم التذكرة أثناء مغادرة القطار بسرعة وترك نصفها خلفه."
+            },
+            {
+              "id": "c",
+              "text": "The ticket was torn before boarding.",
+              "text_ar": "مُزقت التذكرة قبل الصعود."
+            },
+            {
+              "id": "d",
+              "text": "The conductor tore it during the inspection.",
+              "text_ar": "مزقها مراقب القطار أثناء التفتيش."
+            }
+          ],
+          "penalty": -3,
+          "points": 10,
+          "position": 2,
+          "prompt": "The ticket inside the compartment is torn, and the missing piece was found on the platform. What does the match mean?",
+          "prompt_ar": "التذكرة داخل العربة ممزقة، ووُجد الجزء الناقص على الرصيف. ماذا يعني تطابق الجزأين؟",
+          "stage_id": "62010000-0000-0000-0000-000000000001"
+        },
+        {
+          "answer_key": {
+            "option_id": "c"
+          },
+          "associated_evidence": [
+            "e97eaba8-f92c-496a-90f2-670304c252aa",
+            "e0bf0dd3-743f-463d-9715-f5584ea59571",
+            "7a87a05c-875e-48cb-838e-317c207aee44"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "Three independent traces agree on the luggage area; the seat is where the victim was found, not where the knife was used.",
+          "explanation_ar": "ثلاثة آثار مستقلة تتفق على منطقة الأمتعة؛ المقعد هو حيث وُجدت الضحية لا حيث استُخدم السكين.",
+          "id": "4067da52-d9f8-4e8a-8b7c-70396e4b13e8",
+          "options": [
+            {
+              "id": "a",
+              "text": "The rainy window and the station clock.",
+              "text_ar": "النافذة الممطرة وساعة المحطة."
+            },
+            {
+              "id": "b",
+              "text": "The passenger list on its own.",
+              "text_ar": "قائمة الركاب وحدها."
+            },
+            {
+              "id": "c",
+              "text": "The knife bag, the latch thread and the second blood trace.",
+              "text_ar": "كيس السكين وخيط المزلاج وأثر الدم الثاني."
+            },
+            {
+              "id": "d",
+              "text": "The punch mark and the platform fragment.",
+              "text_ar": "علامة الختم وقطعة الرصيف."
+            }
+          ],
+          "penalty": -3,
+          "points": 15,
+          "position": 3,
+          "prompt": "Which combination places the weapon in the luggage area rather than at the seat?",
+          "prompt_ar": "أي مجموعة تضع الأداة في منطقة الأمتعة لا عند المقعد؟",
+          "stage_id": "62010000-0000-0000-0000-000000000002"
+        },
+        {
+          "answer_key": {
+            "option_id": "d"
+          },
+          "associated_evidence": [
+            "e0bf0dd3-743f-463d-9715-f5584ea59571"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "The latch only closes on the luggage, so the thread places a hurried hand at the bags, not at the seat.",
+          "explanation_ar": "المزلاج يُغلق على الأمتعة فقط، لذا يضع الخيط يدًا متعجلة عند الحقائب لا عند المقعد.",
+          "id": "a3cfb42b-5f73-4b9d-8b1e-bd9566c739ac",
+          "options": [
+            {
+              "id": "a",
+              "text": "A passenger in the seat tore a garment there.",
+              "text_ar": "أحد الركاب على المقعد مزّق ثوبه هناك."
+            },
+            {
+              "id": "b",
+              "text": "The latch is broken and can no longer close.",
+              "text_ar": "المزلاج مكسور ولم يعد يُغلق."
+            },
+            {
+              "id": "c",
+              "text": "The thread came from the seat cover.",
+              "text_ar": "الخيط جاء من غطاء المقعد."
+            },
+            {
+              "id": "d",
+              "text": "Someone handled the luggage in a hurry and left fabric behind.",
+              "text_ar": "تعامل أحدهم مع الأمتعة على عجل وترك قطعة قماش."
+            }
+          ],
+          "penalty": -3,
+          "points": 10,
+          "position": 3,
+          "prompt": "A thread is caught in the luggage latch. Which conclusion does it support?",
+          "prompt_ar": "خيط عالق في مزلاج الأمتعة. أي استنتاج يدعمه؟",
+          "stage_id": "62010000-0000-0000-0000-000000000001"
+        },
+        {
+          "answer_key": {
+            "option_id": "a"
+          },
+          "associated_evidence": [
+            "5b96ace1-48c3-4549-b6ca-6fcfdea98ffc",
+            "a5477f28-b67a-4865-8fb0-94ccd590b6eb"
+          ],
+          "checks": {
+            "answer_resolves": true,
+            "evidence_links_exist": true,
+            "explanation_bilingual": true,
+            "four_distinct_options": true,
+            "option_text_bilingual": true,
+            "prompt_bilingual": true,
+            "score_shape": true,
+            "stage_valid": true
+          },
+          "explanation": "A deleted message plus a short list of legitimate passengers points to a planned meeting with an insider, not a random theft.",
+          "explanation_ar": "رسالة محذوفة مع قائمة قصيرة بركاب شرعيين تشير إلى لقاء مخطط مع شخص من الداخل، لا إلى سرقة عابرة.",
+          "id": "34720caf-3e60-4890-9207-97c275f407af",
+          "options": [
+            {
+              "id": "a",
+              "text": "The victim arranged a meeting with someone who knew about the contract dispute.",
+              "text_ar": "رتّبت الضحية لقاءً مع شخص يعرف بالنزاع على العقد."
+            },
+            {
+              "id": "b",
+              "text": "The victim lost the phone before boarding.",
+              "text_ar": "فقدت الضحية الهاتف قبل الصعود."
+            },
+            {
+              "id": "c",
+              "text": "A passenger took the phone for its value.",
+              "text_ar": "أخذ أحد الركاب الهاتف لقيمته."
+            },
+            {
+              "id": "d",
+              "text": "The conductor deleted the message during inspection.",
+              "text_ar": "حذف المراقب الرسالة أثناء التفتيش."
+            }
+          ],
+          "penalty": -3,
+          "points": 10,
+          "position": 4,
+          "prompt": "The victim phone is missing exactly one message, and the passenger list shows who had a legitimate reason to be aboard. What is the strongest reading?",
+          "prompt_ar": "هاتف الضحية تنقصه رسالة واحدة بالضبط، وقائمة الركاب توضح من كان له سبب مشروع للوجود على القطار. ما أقوى قراءة؟",
+          "stage_id": "62010000-0000-0000-0000-000000000001"
+        }
+      ],
+      "slug": "the-last-train-compartment-mwyz2dif",
+      "title": "The Last Train Compartment",
+      "version_id": "6894fe69-13e5-4016-b160-74ce6ad4376e"
+    }
+  ],
+  "draft_protection": {
+    "The Locked Room": "DRAFT",
+    "The Missing Observatory Lens": "DRAFT",
+    "write_scope": "none"
+  },
+  "existing_backup": "detective_backup.snapshot_0046_* readable; 10 snapshot tables; prior verified backup, not a new write",
+  "generated_at_utc": "2026-11-30T10:28:20Z",
+  "player_data_counts_before": {
+    "progress": 20,
+    "sessions": 17,
+    "submissions": 58
+  },
+  "project_id": "zrbvgtqspekxrnnzegwh",
+  "repo_commit": "9142f0bb1cf1a2f913b2b212cbb9148292b690f5",
+  "scope": "The Last Train Compartment; The Sealed Manor; The Vanished Telegram",
+  "source": "read-only Supabase MCP SQL export",
+  "verification": {
+    "production": {
+      "migration_name": "0053_detective_phase1_content_integrity_guard",
+      "migration_version": "20261130102948",
+      "changed_rows": 0,
+      "player_counts": {
+        "sessions": 17,
+        "progress": 20,
+        "submissions": 58
+      },
+      "backup": "detective_backup.snapshot_0046_* (prior verified readable Production backup); fresh baseline is this read-only audit JSON export",
+      "pre_migration_commit": "9142f0bb1cf1a2f913b2b212cbb9148292b690f5",
+      "deployment_url": "https://puzzle-game-652.pages.dev",
+      "drafts_remain_draft": [
+        "The Locked Room",
+        "The Missing Observatory Lens"
+      ]
+    },
+    "automated_tests": {
+      "npm_test": "PASS (exit 0; 29 files, 240 tests)",
+      "npm_build": "PASS (exit 0)",
+      "sql_harness": "BLOCKED (exit 3): clean local scratch schema has zero published Detective cases; 0053 guard correctly raised its explicit precondition; no Production connection",
+      "detective_specific": "PASS via content audit and Production guard",
+      "sql_0052_replay": "BLOCKED (exit 3): 0053 precondition stops clean scratch rebuild before replay; no Production connection"
+    },
+    "gameplay": {
+      "The Last Train Compartment": "PARTIALLY VERIFIED: Production catalog/case/session loaded; first question answered correctly and server returned is_correct=true, points_delta=10; full playthrough, evidence discovery, hints, final outcome, Arabic and reconnect not completed",
+      "The Sealed Manor": "PARTIALLY VERIFIED: Production case/session loaded with 3 scenes, 9 clues and 9 questions; first question confirmed correct and UI showed Correct (+10); full playthrough, evidence discovery, hints, final outcome, Arabic and reconnect not completed",
+      "The Vanished Telegram": "PARTIALLY VERIFIED: Production case/session loaded with 3 scenes, 9 clues and 9 questions; first-question submission and full playthrough not completed",
+      "mobile_layout": "VERIFIED for observed Production viewport during case/session checks",
+      "arabic": "NOT TESTED",
+      "refresh_reconnect": "NOT TESTED",
+      "final_outcome": "NOT TESTED"
+    }
+  }
+}
