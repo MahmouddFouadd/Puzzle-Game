@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import { AuditCaseTable, AuditSummaryCards } from './AuditCaseTable'
 import type { CaseAuditSummary } from './audit'
+import { OverlapRiskPanel } from './OverlapRiskPanel'
+import { analyzeOverlaps } from './overlapAnalysis'
 
 const rows: CaseAuditSummary[] = [
   {
@@ -15,6 +17,41 @@ const rows: CaseAuditSummary[] = [
     not_visible: 1, image_replacement: 1, manual_review: 1, needs_review: 7, missing_images: 0, images: [], load_errors: 0
   }
 ]
+
+const overlapItems = [
+  { id: 'a1', title: 'Wet trail', titleAr: 'أثر مبلل' },
+  { id: 'b1', title: 'Copied key trace', titleAr: 'أثر نسخة مفتاح' }
+]
+const overlapRisks = analyzeOverlaps([
+  { id: 'a1', x: 10, y: 10, width: 20, height: 20 },
+  { id: 'b1', x: 20, y: 20, width: 20, height: 20 }
+])
+
+describe('overlap risk panel', () => {
+  it('names both sides of a pair and shows the geometric percentage in English', () => {
+    const html = renderToString(<OverlapRiskPanel risks={overlapRisks} items={overlapItems} selected="a1" ar={false} onSelect={() => {}} />)
+    expect(html).toContain('Hotspot overlaps')
+    expect(html).toContain('Geometric intersection')
+    expect(html).toContain('Wet trail')
+    expect(html).toContain('Copied key trace')
+    expect(html).toContain('25.0')
+    expect(html).toContain('IoU')
+    expect(html).toContain('aria-pressed="true"')
+  })
+
+  it('renders Arabic labels and keeps the severity queue', () => {
+    const html = renderToString(<OverlapRiskPanel risks={overlapRisks} items={overlapItems} selected={null} ar onSelect={() => {}} />)
+    expect(html).toContain('تداخل المربعات')
+    expect(html).toContain('أثر مبلل')
+    expect(html).toContain('أثر نسخة مفتاح')
+    expect(html).toContain('حرج')
+  })
+
+  it('says so when a scene has no overlap', () => {
+    const html = renderToString(<OverlapRiskPanel risks={[]} items={overlapItems} selected={null} ar={false} onSelect={() => {}} />)
+    expect(html).toContain('No geometric overlap in this scene.')
+  })
+})
 
 describe('audit table', () => {
   it('renders an LTR English table with status, counts and measured load errors', () => {
