@@ -47,6 +47,8 @@ Applied successfully:
 
 The guard verifies three published cases and versions, 27 questions, bilingual fields, four distinct options, answer-key resolution, same-case evidence links, valid stages, scoring/penalties, complete scenes/evidence, and protected draft status.
 
+Applicability: the guard now detects whether this Production content is present before asserting on it. On a database built from migrations alone (the SQL test harness and CI) no Detective cases exist, so the guard skips with an explicit `0053 SKIP` notice and the suite continues; with any Detective cases present it runs every check above, and partial content (some but not all three target cases, a target case demoted below `PUBLISHED`, or a missing version/question/scene/evidence row) still fails the migration. The Production result above is unchanged: the guard was applied where all three cases exist and returned PASS.
+
 ## Draft protection
 
 `The Locked Room` and `The Missing Observatory Lens` remain `DRAFT`. No draft content was modified, published, or included in the write scope.

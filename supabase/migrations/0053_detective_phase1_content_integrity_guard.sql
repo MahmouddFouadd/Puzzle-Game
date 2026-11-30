@@ -5,6 +5,17 @@
 -- the evidence-backed audit. It records an explicit, transactional precondition and
 -- prevents a later deployment from silently regressing the published content.
 -- It does not touch UUIDs, foreign keys, sessions, progress, submissions or drafts.
+--
+-- Applicability: the guard asserts against Production's published Phase 1 rows, which
+-- live only in the Production database and are not reproduced by any migration. A
+-- database built from migrations alone (the SQL test harness, CI) has no Detective
+-- content, so the Production assertions are skipped there with an explicit notice.
+-- Nothing is weakened: whenever the target content is present in any form the full
+-- set of checks below runs, and partial or inconsistent content fails loudly.
+--
+--   * no target title and no cases at all  -> fresh database, skip with a notice
+--   * some target titles, or other cases   -> inconsistent state, fail explicitly
+--   * all three target titles present      -> every Production check runs unchanged
 
 begin;
 
@@ -12,6 +23,21 @@ do $$
 declare
   n integer;
 begin
+  -- Applicability gate. Count the target rows whatever their status so that a target
+  -- case demoted below PUBLISHED is caught by the published-scope check below rather
+  -- than being mistaken for a fresh database.
+  select count(*) into n
+    from public.detective_cases
+   where title in ('The Last Train Compartment', 'The Sealed Manor', 'The Vanished Telegram');
+  if n = 0 then
+    select count(*) into n from public.detective_cases;
+    if n = 0 then
+      raise notice '0053 SKIP: no Detective cases present (database built without Production content); Production content guard not applicable';
+      return;
+    end if;
+    raise exception '0053 precondition failed: % Detective case(s) exist but none of the three target cases are present', n;
+  end if;
+
   -- Exact published scope: the three cases approved for this phase.
   select count(*) into n
     from public.detective_cases
