@@ -168,7 +168,7 @@ All 147 items remain **needs review**; no item was marked correct.
 **Tests**
 - `src/detective/audit.test.ts` — +5 tests (reset semantics, replacement completeness, search, stepping, stale-after-replacement counters), plus boundary assertions for `validateRect` (`2`, `1.999`, `100.001`, `100.002`), the full commit payload, and `neighbourId` when the selection is filtered out.
 - `src/detective/auditUi.test.tsx` — Correct/Corrected cards, Missing images header.
-- `supabase/tests/detective_visual_audit.sql` — publish-geometry-gate block extended with boundaries and a read-only assertion; a new 0029-regression block triggers every hybrid validator rule and both translation warnings; a partial image replacement must fail with `audit_image_replacement_incomplete` and leave the image, coordinates, reviews, audit rows and batch rows untouched; a complete payload with a duplicated id must fail with `audit_items_duplicate` and leave all six of those unchanged; a complete replacement must review all items; an out-of-band image change must make every review stale; the pre-existing atomicity test sends a complete batch so it still exercises the out-of-bounds rollback rather than the completeness error.
+- `supabase/tests/detective_visual_audit.sql` — publish-geometry-gate block extended with boundaries and a read-only assertion; a new 0029-regression block triggers every hybrid validator rule and both translation warnings; a partial image replacement must fail with `audit_image_replacement_incomplete` and leave the image, coordinates and the full-row digests of the review, audit and batch tables untouched; a complete payload with a duplicated id must fail with `audit_items_duplicate` and reproduce the same digests exactly; a complete replacement must review all items; an out-of-band image change must make every review stale; the pre-existing atomicity test sends a complete batch so it still exercises the out-of-bounds rollback rather than the completeness error.
 
 No changes to `0056`, `0059`, migration history, RLS policies, role grants or published content.
 
@@ -191,7 +191,7 @@ No changes to `0056`, `0059`, migration history, RLS policies, role grants or pu
 | Publish gate red/green | suite on 0059-only DB, then +0060 | **FAIL “accepted a hotspot past the right edge”** → **PASS** |
 | Completeness red/green | new suite on 0060-only DB, then +0061 | **FAIL “a partial image replacement was accepted”** → **PASS** |
 | 0029-regression red/green | suite with the previous reduced 0060, then the restored 0060 | **FAIL “0029 duplicate_evidence_keys was dropped”** → **PASS** (all ten rules exercised) |
-| Duplicate-id red/green | suite with the previous 0061, then the new 0061 | **FAIL “a payload with a duplicate evidence id was accepted”** → **PASS**, all affected tables unchanged |
+| Duplicate-id red/green | suite with the previous 0061, then the new 0061 | **FAIL “a payload with a duplicate evidence id was accepted”** → **PASS**, full-row digests unchanged |
 | All local cases validate | `validate_detective_case` for 7 cases after 0060+0061 | `errors: []`, `warnings: []` for every case |
 
 Environment: local PostgreSQL 19 harness (CI uses PostgreSQL 16, Production 17). The concurrency suite needs `dblink` and could not connect locally (`could not establish connection`), so concurrent-admin behaviour is covered only by CI. Suites using `psql` variables also only run in CI.

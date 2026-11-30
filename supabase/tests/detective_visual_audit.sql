@@ -223,10 +223,19 @@ begin
     v_batches_before int;
     v_reviews_before int;
     v_audit_before int;
+    v_batches_md5 text;
+    v_reviews_md5 text;
+    v_audit_md5 text;
   begin
     select count(*) into v_batches_before from public.detective_audit_batches where case_id = C;
     select count(*) into v_reviews_before from public.detective_evidence_reviews where case_id = C;
     select count(*) into v_audit_before from public.detective_evidence_audit where case_id = C;
+    select md5(coalesce(string_agg(doc, '|' order by doc), '')) into v_batches_md5
+      from (select to_jsonb(bt)::text as doc from public.detective_audit_batches bt where bt.case_id = C) q;
+    select md5(coalesce(string_agg(doc, '|' order by doc), '')) into v_reviews_md5
+      from (select to_jsonb(rv)::text as doc from public.detective_evidence_reviews rv where rv.case_id = C) q;
+    select md5(coalesce(string_agg(doc, '|' order by doc), '')) into v_audit_md5
+      from (select to_jsonb(au)::text as doc from public.detective_evidence_audit au where au.case_id = C) q;
     begin
       perform public.detective_audit_commit(C, S, gen_random_uuid(), NEW_IMAGE, jsonb_build_array(
         jsonb_build_object('evidence_id', E1, 'old_x', 20, 'old_y', 12, 'old_width', 10, 'old_height', 8,
@@ -244,6 +253,18 @@ begin
     if m <> v_reviews_before then raise exception 'FAIL a refused image replacement wrote a review'; end if;
     select count(*) into m from public.detective_evidence_audit where case_id = C;
     if m <> v_audit_before then raise exception 'FAIL a refused image replacement wrote an audit row'; end if;
+    if (select md5(coalesce(string_agg(doc, '|' order by doc), '')) from
+          (select to_jsonb(bt)::text as doc from public.detective_audit_batches bt where bt.case_id = C) q) <> v_batches_md5 then
+      raise exception 'FAIL a refused image replacement changed a batch row';
+    end if;
+    if (select md5(coalesce(string_agg(doc, '|' order by doc), '')) from
+          (select to_jsonb(rv)::text as doc from public.detective_evidence_reviews rv where rv.case_id = C) q) <> v_reviews_md5 then
+      raise exception 'FAIL a refused image replacement changed a review row';
+    end if;
+    if (select md5(coalesce(string_agg(doc, '|' order by doc), '')) from
+          (select to_jsonb(au)::text as doc from public.detective_evidence_audit au where au.case_id = C) q) <> v_audit_md5 then
+      raise exception 'FAIL a refused image replacement changed an audit row';
+    end if;
     select x into n from public.detective_evidence where id = E1;
     if n <> 20 then raise exception 'FAIL a refused image replacement moved a hotspot (%)', n; end if;
     raise notice 'ok a partial image replacement is refused and writes nothing';
@@ -255,12 +276,21 @@ begin
     v_batches_before int;
     v_reviews_before int;
     v_audit_before int;
+    v_batches_md5 text;
+    v_reviews_md5 text;
+    v_audit_md5 text;
     v_e1_before numeric;
     v_e2_before numeric;
   begin
     select count(*) into v_batches_before from public.detective_audit_batches where case_id = C;
     select count(*) into v_reviews_before from public.detective_evidence_reviews where case_id = C;
     select count(*) into v_audit_before from public.detective_evidence_audit where case_id = C;
+    select md5(coalesce(string_agg(doc, '|' order by doc), '')) into v_batches_md5
+      from (select to_jsonb(bt)::text as doc from public.detective_audit_batches bt where bt.case_id = C) q;
+    select md5(coalesce(string_agg(doc, '|' order by doc), '')) into v_reviews_md5
+      from (select to_jsonb(rv)::text as doc from public.detective_evidence_reviews rv where rv.case_id = C) q;
+    select md5(coalesce(string_agg(doc, '|' order by doc), '')) into v_audit_md5
+      from (select to_jsonb(au)::text as doc from public.detective_evidence_audit au where au.case_id = C) q;
     select x into v_e1_before from public.detective_evidence where id = E1;
     select x into v_e2_before from public.detective_evidence where id = E2;
     begin
@@ -286,6 +316,18 @@ begin
     if m <> v_reviews_before then raise exception 'FAIL a duplicate-id payload wrote a review'; end if;
     select count(*) into m from public.detective_evidence_audit where case_id = C;
     if m <> v_audit_before then raise exception 'FAIL a duplicate-id payload wrote an audit row'; end if;
+    if (select md5(coalesce(string_agg(doc, '|' order by doc), '')) from
+          (select to_jsonb(bt)::text as doc from public.detective_audit_batches bt where bt.case_id = C) q) <> v_batches_md5 then
+      raise exception 'FAIL a duplicate-id payload changed a batch row';
+    end if;
+    if (select md5(coalesce(string_agg(doc, '|' order by doc), '')) from
+          (select to_jsonb(rv)::text as doc from public.detective_evidence_reviews rv where rv.case_id = C) q) <> v_reviews_md5 then
+      raise exception 'FAIL a duplicate-id payload changed a review row';
+    end if;
+    if (select md5(coalesce(string_agg(doc, '|' order by doc), '')) from
+          (select to_jsonb(au)::text as doc from public.detective_evidence_audit au where au.case_id = C) q) <> v_audit_md5 then
+      raise exception 'FAIL a duplicate-id payload changed an audit row';
+    end if;
     if (select x from public.detective_evidence where id = E1) <> v_e1_before
        or (select x from public.detective_evidence where id = E2) <> v_e2_before then
       raise exception 'FAIL a duplicate-id payload moved a hotspot';
