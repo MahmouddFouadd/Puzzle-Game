@@ -1,0 +1,792 @@
+{
+  "pack_version": 2,
+  "case": {
+    "slug": "the-seventh-palm",
+    "title": "The Seventh Palm",
+    "title_ar": "لغز النخلة السابعة",
+    "case_type": "FULL",
+    "difficulty": 3,
+    "age_min": 12,
+    "age_max": 99,
+    "estimated_minutes": 30,
+    "category": "Ecological investigation",
+    "category_ar": "تحقيق بيئي",
+    "status": "DRAFT",
+    "description": "At a Siwa Oasis heritage nursery, the only sealed pollen jar from the Seventh Palm is found filled with sand on the morning of the harvest auction. Without that pollen, three hundred Amber Date palms may lose their crop. Three keyholders had access to the cool store. No one was hurt, but someone deliberately swapped the jar.",
+    "description_ar": "في مشتل تراثي بواحة سيوة، تُوجد جرة اللقاح المختومة الوحيدة من النخلة السابعة مملوءة بالرمل صباح مزاد الحصاد. ومن دون هذا اللقاح، قد تفقد ثلاثمائة نخلة من صنف التمر العنبري محصولها. ثلاثة أشخاص يملكون مفاتيح المخزن البارد. لم يُصب أحد بأذى، لكن أحدهم استبدل الجرة عمدًا.",
+    "briefing": "At 06:00, archivist Dalia Fahmy opened the cool store and found the Seventh Palm's sealed pollen jar filled with fine sand. The fibre seal had been cut cleanly. The auction begins at 09:00, and the exclusive propagation contract depends on viable pollen being displayed. Director Yusra al-Sayed, irrigation technician Tarek Mahmoud and Dalia each hold a key. Search the cool store, the irrigation shed and the auction courtyard, send the samples to the lab, question the three keyholders and decide who swapped the jar and why. This is a fictional case.",
+    "briefing_ar": "الساعة 6:00 صباحًا. فتحت أمينة الأرشيف داليا فهمي المخزن البارد فوجدت جرة اللقاح المختومة الخاصة بالنخلة السابعة مملوءة برمل ناعم، وخيط الختم مقطوعًا قطعًا نظيفًا. يبدأ المزاد الساعة 9:00، والعقد الحصري لانتشار الصنف مشروط بعرض لقاح صالح. تملك المديرة يسرا السيد، وفني الري طارق محمود، وداليا، مفاتيح المخزن. افحص المخزن وسقيفة الري وساحة المزاد، وأرسل العينات إلى المعمل، واستجوب أصحاب المفاتيح الثلاثة، ثم حدّد من استبدل الجرة ولماذا. القضية خيالية بالكامل.",
+    "objective": "Identify who swapped the pollen, how the swap was carried out, and whether the evidence proves theft, sabotage, or both.",
+    "objective_ar": "حدّد من استبدل اللقاح، وكيف نُفّذ الاستبدال، وهل تثبت الأدلة سرقة أم تخريبًا أم الاثنين معًا.",
+    "cover_image": "cover.webp",
+    "reveal_policy": "AFTER_COMPLETION"
+  },
+  "settings": {
+    "stages": ["BRIEFING", "CRIME_SCENE", "EVIDENCE", "LAB", "INTERROGATION", "BOARD", "DEDUCTION", "VERDICT", "RESOLUTION"],
+    "guidance": {
+      "max_hints": 4,
+      "cooldown_seconds": 45,
+      "area_hints": true,
+      "area_penalty": -4
+    }
+  },
+  "stages": [
+    {
+      "stage_key": "cool_store",
+      "position": 1,
+      "title": "The Cool Store",
+      "title_ar": "المخزن البارد",
+      "unlock_rule": {}
+    },
+    {
+      "stage_key": "irrigation_shed",
+      "position": 2,
+      "title": "The Irrigation Shed",
+      "title_ar": "سقيفة الري",
+      "unlock_rule": { "requires_stage": "cool_store" }
+    },
+    {
+      "stage_key": "auction_courtyard",
+      "position": 3,
+      "title": "The Auction Courtyard",
+      "title_ar": "ساحة المزاد",
+      "unlock_rule": { "requires_stage": "irrigation_shed" }
+    }
+  ],
+  "scenes": [
+    {
+      "position": 1,
+      "title": "The Cool Store",
+      "title_ar": "المخزن البارد",
+      "introduction": "The mud-brick cool store smells of dry earth and dates. The open jar stands on the worktable with a cone of pale sand beside it. The cut seal lies on the wood, and the high vent casts a cold strip of light across the shelves.",
+      "introduction_ar": "تفوح من المخزن البارد رائحة التراب الجاف والبلح. الجرة المفتوحة واقفة على طاولة العمل وبجوارها كومة من الرمل الفاتح. الختم المقطوع ملقى على الخشب، وفتحة التهوية العالية تلقي شريطًا باردًا من الضوء على الأرفف.",
+      "evidence": [
+        {
+          "key": "open_jar",
+          "title": "The open pollen jar",
+          "title_ar": "جرة اللقاح المفتوحة",
+          "description": "The clay jar bears the nursery's Seventh Palm mark. Instead of golden pollen, it holds fine pale sand; only a thin ring of pollen dust remains around the inner lip.",
+          "description_ar": "تحمل الجرة الفخارية علامة النخلة السابعة الخاصة بالمشتل. وبدلًا من اللقاح الذهبي، تحتوي على رمل فاتح ناعم؛ ولم يبقَ سوى حلقة رقيقة من غبار اللقاح حول الحافة الداخلية.",
+          "admin_explanation": "The jar was not emptied by accident. Sand was poured in to imitate the weight and colour of pollen, but the residue proves the jar once contained pollen.",
+          "admin_explanation_ar": "لم تُفرغ الجرة عن طريق الخطأ. سُكب الرمل ليحاكي وزن اللقاح ولونه، لكن البقايا تثبت أن الجرة كانت تحتوي لقاحًا.",
+          "classification": "FACT",
+          "importance": 5,
+          "x": 61,
+          "y": 57,
+          "width": 16,
+          "height": 27
+        },
+        {
+          "key": "cut_seal",
+          "title": "The cleanly cut seal",
+          "title_ar": "الختم المقطوع بنظافة",
+          "description": "The sealed fibre cord was sliced in one straight motion. The cut edges are smooth, with no signs of tearing or of the jar falling and breaking.",
+          "description_ar": "قُطع خيط الختم في حركة واحدة مستقيمة. حواف القطع ناعمة، ولا توجد آثار تمزق أو سقوط الجرة وانكسارها.",
+          "admin_explanation": "A clean cut shows deliberate opening with a blade. It rules out accidental breakage and supports access by someone who was not trying to hide the cut itself.",
+          "admin_explanation_ar": "القطع النظيف يثبت الفتح العمدي بأداة حادة. وينفي الكسر العارض، ويدعم أن الفاعل دخل وهو لا يحاول إخفاء القطع ذاته.",
+          "classification": "FACT",
+          "importance": 4,
+          "x": 35,
+          "y": 64,
+          "width": 17,
+          "height": 12
+        },
+        {
+          "key": "vent_grille",
+          "title": "The narrow vent grille",
+          "title_ar": "شبكة التهوية الضيقة",
+          "description": "The high vent is bolted shut and barely wider than a hand. Its dust layer is undisturbed, and the screws are rusted in place.",
+          "description_ar": "فتحة التهوية العالية مثبتة بمسامير ومغلقة، وعرضها بالكاد يتجاوز عرض اليد. طبقة التراب عليها غير مضطربة، والمسامير صدئة في مكانها.",
+          "admin_explanation": "The vent cannot explain the swap. The intruder used the door and a key, which narrows the suspects to the three keyholders.",
+          "admin_explanation_ar": "لا تفسر فتحة التهوية عملية الاستبدال. الفاعل استخدم الباب ومفتاحًا، وهذا يحصر الشك في أصحاب المفاتيح الثلاثة.",
+          "classification": "OBSERVATION",
+          "importance": 3,
+          "x": 43,
+          "y": 0.5,
+          "width": 16,
+          "height": 8
+        }
+      ]
+    },
+    {
+      "position": 2,
+      "title": "The Irrigation Shed",
+      "title_ar": "سقيفة الري",
+      "introduction": "Copper pipes tick as the pressure settles. A maintenance log lies open under the lamp, red-ochre boot prints cross the concrete, and a canvas bag is wedged behind the filter housing.",
+      "introduction_ar": "تصدر أنابيب النحاس طقطقة مع استقرار الضغط. دفتر الصيانة مفتوح تحت المصباح، وآثار أحذية بلون الطين الأحمر تعبر الأرضية الأسمنتية، وحقيبة قماشية محشورة خلف علبة الفلتر.",
+      "evidence": [
+        {
+          "key": "pressure_log",
+          "title": "The 04:10 pressure test",
+          "title_ar": "اختبار الضغط 04:10",
+          "description": "The maintenance log records a pump pressure test at 04:10, signed by Tarek. The breaker for the cool-store camera was switched off for seven minutes during the test.",
+          "description_ar": "يسجل دفتر الصيانة اختبار ضغط للمضخة الساعة 04:10، بتوقيع طارق. وخلال الاختبار أُطفئ قاطع كاميرا المخزن البارد لمدة سبع دقائق.",
+          "admin_explanation": "The log places Tarek at the shed and explains the camera gap. It does not prove he entered the store, but it gives him the opportunity and the means to hide something behind the filter.",
+          "admin_explanation_ar": "يضع الدفتر طارقًا في السقيفة ويفسر انقطاع الكاميرا. لا يثبت دخوله المخزن، لكنه يمنحه الفرصة والوسيلة لإخفاء شيء خلف الفلتر.",
+          "classification": "FACT",
+          "importance": 5,
+          "x": 77,
+          "y": 54,
+          "width": 20,
+          "height": 17
+        },
+        {
+          "key": "red_boot_print",
+          "title": "The red-clay boot print",
+          "title_ar": "أثر حذاء الطين الأحمر",
+          "description": "A fresh boot print crosses the shed floor. The tread is the standard maintenance pattern, and the clay is the red silt found only in the irrigation trench.",
+          "description_ar": "يعبر السقيفة أثر حذاء حديث. النقشة هي نقشة أحذية الصيانة المعتادة، والطين هو الغرين الأحمر الموجود فقط في خندق الري.",
+          "admin_explanation": "The print links the person who walked to the filter to the irrigation trench. Many staff wear the boots, so the print supports opportunity but does not identify a person by itself.",
+          "admin_explanation_ar": "يربط الأثر من مشى إلى الفلتر بخندق الري. كثير من العاملين يرتدون هذا الحذاء، لذا يدعم الأثر فرصة الوصول لكنه لا يحدد الشخص وحده.",
+          "classification": "OBSERVATION",
+          "importance": 4,
+          "x": 37,
+          "y": 72,
+          "width": 25,
+          "height": 26
+        },
+        {
+          "key": "hidden_jar",
+          "title": "The jar behind the filter",
+          "title_ar": "الجرة خلف الفلتر",
+          "description": "Inside a canvas bag behind the filter is an unlabelled clay jar packed in cloth. A torn paper strip caught under the lid reads only \"7\". The jar is heavy and warm from the shed.",
+          "description_ar": "داخل حقيبة قماشية خلف الفلتر توجد جرة فخارية بلا ملصق، ملفوفة بالقماش. ويظهر تحت الغطاء شريط ورقي ممزوق لم يبقَ منه سوى الرقم «7». الجرة ثقيلة ودافئة من حرارة السقيفة.",
+          "admin_explanation": "The hidden jar contains the real pollen. Its presence here, rather than in the cool store, turns a possible theft into concealment close to the irrigation equipment.",
+          "admin_explanation_ar": "تحتوي الجرة المخفية اللقاح الحقيقي. وجودها هنا بدلًا من المخزن البارد يحوّل المسألة من سرقة محتملة إلى إخفاء قريب من معدات الري.",
+          "classification": "FACT",
+          "importance": 5,
+          "x": 43,
+          "y": 49,
+          "width": 12,
+          "height": 20
+        }
+      ]
+    },
+    {
+      "position": 3,
+      "title": "The Auction Courtyard",
+      "title_ar": "ساحة المزاد",
+      "introduction": "Farmers wait under the palms while the auction table is prepared. A stone holds down the exclusive contract, a folded petition sits beside it, and the empty display stand is ready for a jar that has not arrived.",
+      "introduction_ar": "ينتظر المزارعون تحت النخيل بينما تُجهّز طاولة المزاد. يثبّت حجر العقد الحصري، وبجواره طلب مكتوب مطوي، وحامل العرض الفارغ جاهز لجرة لم تصل.",
+      "evidence": [
+        {
+          "key": "exclusive_contract",
+          "title": "The exclusive propagation contract",
+          "title_ar": "عقد الانتشار الحصري",
+          "description": "The contract grants one buyer exclusive rights to propagate the Seventh Palm for ten years. It becomes binding at 09:30 only if viable pollen is displayed at the auction.",
+          "description_ar": "يمنح العقد مشتريًا واحدًا حقوقًا حصرية لانتشار النخلة السابعة لمدة عشر سنوات. ويصبح ملزمًا الساعة 9:30 فقط إذا عُرض لقاح صالح في المزاد.",
+          "admin_explanation": "The contract gives Yusra a strong financial motive to keep the auction alive, not to stop it. It also explains why someone opposed to the deal might try to make the pollen appear lost.",
+          "admin_explanation_ar": "يمنح العقد يسرا دافعًا ماليًا قويًا لاستمرار المزاد لا لإيقافه. ويوضح أيضًا لماذا قد يحاول معارض للصفقة إظهار اللقاح كأنه مفقود.",
+          "classification": "FACT",
+          "importance": 5,
+          "x": 51,
+          "y": 73,
+          "width": 25,
+          "height": 15
+        },
+        {
+          "key": "community_petition",
+          "title": "The folded community petition",
+          "title_ar": "طلب المجتمع المطوي",
+          "description": "Forty growers ask that the Seventh Palm's pollen stay in the community seed bank. Tarek's signature is the first; Dalia's is near the bottom. The petition has no legal power over the signed contract.",
+          "description_ar": "يطلب أربعون مزارعًا أن يبقى لقاح النخلة السابعة في بنك البذور المجتمعي. توقيع طارق هو الأول، وتوقيع داليا قرب النهاية. ولا يملك الطلب سلطة قانونية على العقد الموقّع.",
+          "admin_explanation": "The petition establishes Tarek's motive to block the sale, but signing it is lawful. It also shows Dalia shared the concern, so motive alone cannot choose between them.",
+          "admin_explanation_ar": "يثبت الطلب دافع طارق لعرقلة البيع، لكن التوقيع عليه قانوني. ويظهر أيضًا أن داليا شاركته القلق، لذا لا يكفي الدافع وحده للاختيار بينهما.",
+          "classification": "FACT",
+          "importance": 4,
+          "x": 35,
+          "y": 74,
+          "width": 14,
+          "height": 8
+        },
+        {
+          "key": "auction_display",
+          "title": "The empty display stand",
+          "title_ar": "حامل العرض الفارغ",
+          "description": "The acrylic stand is sized for the missing jar and lined with a fresh pollen cloth. The auctioneer's checklist marks the display as required before bidding.",
+          "description_ar": "حامل الأكريليك بمقاس الجرة المفقودة، ومبطّن بقطعة قماش نظيفة للقاح. وتشير قائمة مسؤول المزاد إلى أن العرض شرط قبل بدء المزايدة.",
+          "admin_explanation": "The empty stand shows that the swap directly threatens the sale. It does not show who benefits from delaying the auction.",
+          "admin_explanation_ar": "الحامل الفارغ يثبت أن الاستبدال يهدد البيع مباشرة. لكنه لا يثبت من يستفيد من تأجيل المزاد.",
+          "classification": "OBSERVATION",
+          "importance": 3,
+          "x": 46,
+          "y": 54,
+          "width": 11,
+          "height": 15
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "from": "open_jar",
+      "to": "cut_seal",
+      "relation_type": "TEMPORAL",
+      "public_explanation": "The seal was cut before the sand was poured, so the jar was opened deliberately rather than broken.",
+      "public_explanation_ar": "قُطع الختم قبل سكب الرمل، لذا فُتحت الجرة عمدًا ولم تُكسر."
+    },
+    {
+      "from": "cut_seal",
+      "to": "vent_grille",
+      "relation_type": "CONTEXTUAL",
+      "public_explanation": "With the vent undisturbed, the clean cut points to a keyholder using the door.",
+      "public_explanation_ar": "بما أن فتحة التهوية سليمة، يشير القطع النظيف إلى صاحب مفتاح استخدم الباب."
+    },
+    {
+      "from": "pressure_log",
+      "to": "red_boot_print",
+      "relation_type": "SUPPORTS",
+      "public_explanation": "The pressure test explains Tarek's presence in the shed at the time the camera stopped.",
+      "public_explanation_ar": "يفسر اختبار الضغط وجود طارق في السقيفة وقت توقف الكاميرا."
+    },
+    {
+      "from": "red_boot_print",
+      "to": "hidden_jar",
+      "relation_type": "TEMPORAL",
+      "public_explanation": "The prints lead from the trench toward the filter where the real jar was hidden.",
+      "public_explanation_ar": "تقود آثار الأحذية من الخندق نحو الفلتر حيث أُخفيَت الجرة الحقيقية."
+    },
+    {
+      "from": "community_petition",
+      "to": "exclusive_contract",
+      "relation_type": "CONTRADICTS",
+      "public_explanation": "The growers' petition opposes the exclusive sale, creating a motive to stop the auction without stealing anything.",
+      "public_explanation_ar": "يعارض طلب المزارعين البيع الحصري، ما يخلق دافعًا لإيقاف المزاد من دون سرقة أي شيء."
+    },
+    {
+      "from": "auction_display",
+      "to": "exclusive_contract",
+      "relation_type": "CONTEXTUAL",
+      "public_explanation": "The empty stand blocks the contract from becoming binding, which is exactly what the petition's signers wanted.",
+      "public_explanation_ar": "الحامل الفارغ يمنع العقد من أن يصبح ملزمًا، وهو تحديدًا ما أراده الموقعون على الطلب."
+    }
+  ],
+  "stages_questions": [
+    {
+      "stage": "cool_store",
+      "position": 1,
+      "type": "MULTIPLE_CHOICE",
+      "prompt": "What was inside the sealed Seventh Palm jar when Dalia opened it?",
+      "prompt_ar": "ما الذي كانت تحتويه جرة النخلة السابعة المختومة عندما فتحتها داليا؟",
+      "options": [
+        { "id": "a", "text": "Fine pale sand", "text_ar": "رمل فاتح ناعم" },
+        { "id": "b", "text": "Fresh dates", "text_ar": "بلح طازج" },
+        { "id": "c", "text": "Water", "text_ar": "ماء" },
+        { "id": "d", "text": "A second clay jar", "text_ar": "جرة فخارية ثانية" }
+      ],
+      "answer_key": { "option_id": "a" },
+      "explanation": "The jar held pale sand with only a residue of pollen at the lip. This is the physical starting point of the investigation.",
+      "explanation_ar": "كانت الجرة تحتوي رملًا فاتحًا، ولم يبقَ سوى أثر من اللقاح عند الحافة. هذه هي نقطة البداية المادية للتحقيق.",
+      "associated_evidence": ["open_jar", "cut_seal"],
+      "points": 8,
+      "penalty": -2
+    },
+    {
+      "stage": "cool_store",
+      "position": 2,
+      "type": "MULTIPLE_CHOICE",
+      "prompt": "Which detail shows that the jar was opened on purpose rather than broken?",
+      "prompt_ar": "أي تفصيل يدل على أن الجرة فُتحت عمدًا ولم تُكسر؟",
+      "options": [
+        { "id": "a", "text": "The jar was left standing upright", "text_ar": "تُركت الجرة واقفة" },
+        { "id": "b", "text": "The shelves were dusty", "text_ar": "كانت الأرفف مغبرة" },
+        { "id": "c", "text": "The fibre seal was cut in one clean line", "text_ar": "قُطع خيط الختم في خط واحد نظيف" },
+        { "id": "d", "text": "The vent was bolted shut", "text_ar": "كانت فتحة التهوية مغلقة بالمسامير" }
+      ],
+      "answer_key": { "option_id": "c" },
+      "explanation": "The smooth cut edges show a blade was used. There is no fracture, tearing or impact damage.",
+      "explanation_ar": "الحواف الملساء للقطع تثبت استخدام أداة حادة. ولا يوجد كسر أو تمزق أو أثر ارتطام.",
+      "associated_evidence": ["cut_seal"],
+      "points": 10,
+      "penalty": -2
+    },
+    {
+      "stage": "cool_store",
+      "position": 3,
+      "type": "MULTIPLE_CHOICE",
+      "prompt": "What does the condition of the vent grille rule out?",
+      "prompt_ar": "ما الذي ينفيه حالة شبكة التهوية؟",
+      "options": [
+        { "id": "a", "text": "That the jar ever held pollen", "text_ar": "أن الجرة احتوت لقاحًا يومًا ما" },
+        { "id": "b", "text": "That Dalia opened the store", "text_ar": "أن داليا فتحت المخزن" },
+        { "id": "c", "text": "That the auction starts at nine", "text_ar": "أن المزاد يبدأ في التاسعة" },
+        { "id": "d", "text": "That someone entered through the vent", "text_ar": "أن أحدًا دخل من فتحة التهوية" }
+      ],
+      "answer_key": { "option_id": "d" },
+      "explanation": "The undisturbed dust and rusted bolts make entry through the narrow vent implausible. The intruder used the door.",
+      "explanation_ar": "التراب غير المضطرب والمسامير الصدئة يجعلان الدخول من الفتحة الضيقة غير معقول. الفاعل استخدم الباب.",
+      "associated_evidence": ["vent_grille"],
+      "points": 8,
+      "penalty": -2
+    },
+    {
+      "stage": "irrigation_shed",
+      "position": 1,
+      "type": "MULTIPLE_CHOICE",
+      "prompt": "What does Tarek's signature on the 04:10 pressure test establish?",
+      "prompt_ar": "ماذا يثبت توقيع طارق على اختبار الضغط الساعة 04:10؟",
+      "options": [
+        { "id": "a", "text": "That he had already found the real jar", "text_ar": "أنه كان قد وجد الجرة الحقيقية بالفعل" },
+        { "id": "b", "text": "That he was at the shed with access to the filter", "text_ar": "أنه كان في السقيفة ويمكنه الوصول إلى الفلتر" },
+        { "id": "c", "text": "That Yusra cancelled the auction", "text_ar": "أن يسرا ألغت المزاد" },
+        { "id": "d", "text": "That the camera was working normally", "text_ar": "أن الكاميرا كانت تعمل بشكل طبيعي" }
+      ],
+      "answer_key": { "option_id": "b" },
+      "explanation": "The log places Tarek in the shed and records the seven-minute camera outage. It proves opportunity, not the swap itself.",
+      "explanation_ar": "يضع الدفتر طارقًا في السقيفة ويسجل انقطاع الكاميرا سبع دقائق. إنه يثبت الفرصة، لا عملية الاستبدال نفسها.",
+      "associated_evidence": ["pressure_log", "red_boot_print"],
+      "points": 10,
+      "penalty": -3
+    },
+    {
+      "stage": "irrigation_shed",
+      "position": 2,
+      "type": "MULTIPLE_CHOICE",
+      "prompt": "Where does the red clay on the boot print come from?",
+      "prompt_ar": "من أين جاء الطين الأحمر العالق في أثر الحذاء؟",
+      "options": [
+        { "id": "a", "text": "The irrigation trench", "text_ar": "خندق الري" },
+        { "id": "b", "text": "The auction courtyard", "text_ar": "ساحة المزاد" },
+        { "id": "c", "text": "The cool-store shelves", "text_ar": "أرفف المخزن البارد" },
+        { "id": "d", "text": "The bank of the salt lake", "text_ar": "شاطئ بحيرة الملح" }
+      ],
+      "answer_key": { "option_id": "a" },
+      "explanation": "The red silt is unique to the irrigation trench. It connects the person at the filter to the wet ground around the pipes.",
+      "explanation_ar": "الغرين الأحمر موجود فقط في خندق الري. وهو يربط الشخص الذي وقف عند الفلتر بالأرض المبللة حول الأنابيب.",
+      "associated_evidence": ["red_boot_print", "hidden_jar"],
+      "points": 9,
+      "penalty": -2
+    },
+    {
+      "stage": "irrigation_shed",
+      "position": 3,
+      "type": "MULTIPLE_CHOICE",
+      "prompt": "What does finding viable pollen in the hidden jar prove?",
+      "prompt_ar": "ماذا يثبت العثور على لقاح حي في الجرة المخفية؟",
+      "options": [
+        { "id": "a", "text": "That Dalia stole the jar", "text_ar": "أن داليا سرقت الجرة" },
+        { "id": "b", "text": "That the contract is void", "text_ar": "أن العقد باطل" },
+        { "id": "c", "text": "That the crop can still be saved, but not who hid the jar", "text_ar": "أن المحصول يمكن إنقاذه، لكن ليس من أخفى الجرة" },
+        { "id": "d", "text": "That the sand came from the auction table", "text_ar": "أن الرمل جاء من طاولة المزاد" }
+      ],
+      "answer_key": { "option_id": "c" },
+      "explanation": "Viable pollen preserves the grove's immediate future. The jar's location supports concealment but does not identify the person who placed it there.",
+      "explanation_ar": "اللقاح الحي يحفظ مستقبل البستان القريب. مكان الجرة يدعم وجود إخفاء، لكنه لا يحدد من وضعها هناك.",
+      "associated_evidence": ["hidden_jar", "open_jar"],
+      "points": 10,
+      "penalty": -3
+    },
+    {
+      "stage": "auction_courtyard",
+      "position": 1,
+      "type": "MULTIPLE_CHOICE",
+      "prompt": "Which visible interest gives Yusra a reason to keep the auction alive?",
+      "prompt_ar": "أي مصلحة ظاهرة تمنح يسرا سببًا لإبقاء المزاد قائمًا؟",
+      "options": [
+        { "id": "a", "text": "The community petition", "text_ar": "طلب المجتمع" },
+        { "id": "b", "text": "The exclusive propagation contract", "text_ar": "عقد الانتشار الحصري" },
+        { "id": "c", "text": "The maintenance log", "text_ar": "دفتر الصيانة" },
+        { "id": "d", "text": "The empty display stand", "text_ar": "حامل العرض الفارغ" }
+      ],
+      "answer_key": { "option_id": "b" },
+      "explanation": "The contract becomes binding only if viable pollen is displayed. Yusra benefits from the sale, so stopping it would work against her interest.",
+      "explanation_ar": "يصبح العقد ملزمًا فقط إذا عُرض لقاح صالح. تستفيد يسرا من البيع، لذا فإن إيقافه يعمل ضد مصلحتها.",
+      "associated_evidence": ["exclusive_contract", "auction_display"],
+      "points": 9,
+      "penalty": -2
+    },
+    {
+      "stage": "auction_courtyard",
+      "position": 2,
+      "type": "MULTIPLE_CHOICE",
+      "prompt": "Why is the contract alone not enough to accuse Yusra?",
+      "prompt_ar": "لماذا لا يكفي العقد وحده لاتهام يسرا؟",
+      "options": [
+        { "id": "a", "text": "Because contracts cannot be used as evidence", "text_ar": "لأن العقود لا تصلح دليلًا" },
+        { "id": "b", "text": "Because the petition cancels the contract", "text_ar": "لأن الطلب يلغي العقد" },
+        { "id": "c", "text": "Because Tarek signed the contract too", "text_ar": "لأن طارق وقّع العقد أيضًا" },
+        { "id": "d", "text": "Because a financial motive is not proof that she entered the store", "text_ar": "لأن الدافع المالي ليس دليلًا على دخولها المخزن" }
+      ],
+      "answer_key": { "option_id": "d" },
+      "explanation": "Motive explains why a person might act, but it does not place Yusra at the cool store or connect her to the hidden jar.",
+      "explanation_ar": "الدافع يفسر لماذا قد يتصرف الشخص، لكنه لا يضع يسرا في المخزن ولا يربطها بالجرة المخفية.",
+      "associated_evidence": ["exclusive_contract", "community_petition"],
+      "points": 10,
+      "penalty": -3
+    },
+    {
+      "stage": "auction_courtyard",
+      "position": 3,
+      "type": "FINAL_CONCLUSION",
+      "prompt": "Which conclusion best fits the physical and documentary evidence?",
+      "prompt_ar": "أي استنتاج يطابق الأدلة المادية والوثائقية بأفضل صورة؟",
+      "options": [
+        { "id": "a", "text": "Tarek swapped the jar to block the exclusive sale and hid the viable pollen; this is sabotage and concealment, not proven theft for profit", "text_ar": "استبدل طارق الجرة لعرقلة البيع الحصري وأخفى اللقاح الحي؛ وهذا تخريب وإخفاء، وليس سرقة مثبتة بقصد الربح" },
+        { "id": "b", "text": "Yusra stole the pollen because the contract gave her a motive", "text_ar": "سرقت يسرا اللقاح لأن العقد منحها دافعًا" },
+        { "id": "c", "text": "Dalia destroyed the pollen while cataloguing it", "text_ar": "أتلفت داليا اللقاح أثناء فهرسته" },
+        { "id": "d", "text": "The jar was never opened and the sand was always inside", "text_ar": "لم تُفتح الجرة قط وكان الرمل بداخلها دائمًا" }
+      ],
+      "answer_key": { "option_id": "a" },
+      "explanation": "The cut seal, sand, pressure log, red-clay print and hidden viable jar form one chain. The petition supplies Tarek's motive. Nothing places Yusra or Dalia at the swap, and no sale of pollen occurred, so theft for profit is not proven.",
+      "explanation_ar": "الختم المقطوع والرمل ودفتر الضغط وأثر الطين الأحمر والجرة المخفية تشكل سلسلة واحدة. ويوفر طلب المجتمع دافع طارق. لا شيء يضع يسرا أو داليا عند الاستبدال، ولم يُبع اللقاح، لذا لا تثبت سرقة بقصد الربح.",
+      "associated_evidence": ["open_jar", "cut_seal", "pressure_log", "red_boot_print", "hidden_jar", "community_petition"],
+      "points": 18,
+      "penalty": -4
+    }
+  ],
+  "suspects": [
+    {
+      "key": "yusra",
+      "name": "Yusra al-Sayed",
+      "name_ar": "يسرا السيد",
+      "description": "Director of the heritage nursery. Calm, precise and focused on the auction.",
+      "description_ar": "مديرة المشتل التراثي. هادئة ودقيقة ومركّزة على المزاد.",
+      "relationship": "Nursery director and contract signatory",
+      "relationship_ar": "مديرة المشتل والموقعة على العقد",
+      "background": "Yusra has run the nursery for eleven years and negotiated the exclusive propagation deal. She says the sale would fund new irrigation for the whole grove.",
+      "background_ar": "تدير يسرا المشتل منذ إحدى عشرة سنة وتفاوضت على صفقة الانتشار الحصري. وتقول إن البيع سيمول ريًا جديدًا للبستان بأكمله.",
+      "motive": "Financial gain and institutional prestige from the exclusive contract.",
+      "motive_ar": "كسب مالي ومكانة للمؤسسة من العقد الحصري.",
+      "alibi": "She was in the auction courtyard from 03:50, reviewing the contract with the buyer's agent.",
+      "alibi_ar": "كانت في ساحة المزاد من الساعة 3:50، تراجع العقد مع وكيل المشتري.",
+      "timeline": {
+        "03:50": "Reviewing the contract in the courtyard",
+        "04:20": "Speaking with the buyer's agent",
+        "06:05": "Called the investigator after Dalia raised the alarm"
+      },
+      "portrait": "yusra"
+    },
+    {
+      "key": "tarek",
+      "name": "Tarek Mahmoud",
+      "name_ar": "طارق محمود",
+      "description": "Irrigation technician. Quiet, practical and openly opposed to the exclusive sale.",
+      "description_ar": "فني ري. هادئ وعملي ومعارض صراحةً للبيع الحصري.",
+      "relationship": "Irrigation technician and first signer of the petition",
+      "relationship_ar": "فني الري وأول الموقعين على طلب المجتمع",
+      "background": "Tarek maintains the pumps and filters. He grew up in the grove and argues that the Seventh Palm's pollen belongs in the community seed bank, not in a private buyer's nursery.",
+      "background_ar": "يتولى طارق صيانة المضخات والفلاتر. نشأ في البستان ويرى أن لقاح النخلة السابعة ملك لبنك البذور المجتمعي لا لمشتل مشترٍ خاص.",
+      "motive": "Stop the exclusive sale and keep the pollen under community control.",
+      "motive_ar": "إيقاف البيع الحصري وإبقاء اللقاح تحت سيطرة المجتمع.",
+      "alibi": "He says he ran the 04:10 pressure test and then stayed in the shed until dawn.",
+      "alibi_ar": "يقول إنه أجرى اختبار الضغط الساعة 4:10 ثم بقي في السقيفة حتى الفجر.",
+      "timeline": {
+        "04:10": "Pressure test",
+        "04:12": "Camera breaker off during the test",
+        "04:25": "Still in the irrigation shed"
+      },
+      "portrait": "tarek"
+    },
+    {
+      "key": "dalia",
+      "name": "Dalia Fahmy",
+      "name_ar": "داليا فهمي",
+      "description": "Seed archivist. Careful, observant and responsible for the cool-store catalogue.",
+      "description_ar": "أمينة بنك البذور. حريصة وملاحظة ومسؤولة عن فهرس المخزن البارد.",
+      "relationship": "Seed archivist and keyholder",
+      "relationship_ar": "أمينة بنك البذور وصاحبة مفتاح",
+      "background": "Dalia catalogued every jar in the cool store and prepared the pollen display. She also signed the community petition but says she wanted the archive to keep a legal duplicate, not block the auction.",
+      "background_ar": "فهرست داليا كل جرة في المخزن البارد وجهزت عرض اللقاح. ووقعت أيضًا على طلب المجتمع، لكنها تقول إنها أرادت أن يحتفظ الأرشيف بنسخة قانونية لا أن توقف المزاد.",
+      "motive": "Protect the archive and prevent the pollen from leaving the oasis.",
+      "motive_ar": "حماية الأرشيف ومنع خروج اللقاح من الواحة.",
+      "alibi": "She opened the cool store at 06:00 and immediately reported the cut seal and the sand.",
+      "alibi_ar": "فتحت المخزن البارد الساعة 6:00 وأبلغت فورًا عن الختم المقطوع والرمل.",
+      "timeline": {
+        "05:50": "Prepared the auction display cloth",
+        "06:00": "Opened the cool store",
+        "06:05": "Reported the missing pollen"
+      },
+      "portrait": "dalia"
+    }
+  ],
+  "statements": [
+    {
+      "suspect": "yusra",
+      "statement": "I signed the exclusive contract, and the auction cannot go ahead without viable pollen.",
+      "statement_ar": "وقّعت العقد الحصري، ولا يمكن أن يمضي المزاد من دون لقاح صالح.",
+      "truth_status": "TRUE",
+      "conflicting_evidence": ["exclusive_contract", "auction_display"],
+      "admin_explanation": "The contract confirms her stake in the sale. It does not place her in the cool store.",
+      "admin_explanation_ar": "يؤكد العقد مصلحتها في البيع، لكنه لا يضعها في المخزن البارد."
+    },
+    {
+      "suspect": "tarek",
+      "statement": "I did not enter the cool store after midnight, and I never touched the Seventh Palm jar.",
+      "statement_ar": "لم أدخل المخزن البارد بعد منتصف الليل، ولم ألمس جرة النخلة السابعة قط.",
+      "truth_status": "FALSE",
+      "conflicting_evidence": ["pressure_log", "red_boot_print", "hidden_jar"],
+      "admin_explanation": "The camera gap, the clay print and the jar hidden beside his work area contradict the denial. The evidence shows concealment, not a sale.",
+      "admin_explanation_ar": "انقطاع الكاميرا وأثر الطين والجرة المخفية بجوار منطقة عمله تناقض الإنكار. وتثبت الأدلة الإخفاء لا البيع."
+    },
+    {
+      "suspect": "dalia",
+      "statement": "I only catalogued the jar. I never moved it from the shelf.",
+      "statement_ar": "اكتفيت بفهرسة الجرة. لم أنقلها من الرف قط.",
+      "truth_status": "INCOMPLETE",
+      "conflicting_evidence": ["cut_seal", "open_jar"],
+      "admin_explanation": "Her catalogue record explains how she knew the jar was missing, but it does not account for the cut seal. Her actions after 06:00 are documented; the swap happened earlier.",
+      "admin_explanation_ar": "يفسر سجل فهرستها كيف عرفت أن الجرة مفقودة، لكنه لا يفسر الختم المقطوع. أفعالها بعد الساعة 6:00 موثقة، والاستبدال حدث قبل ذلك."
+    }
+  ],
+  "timeline_events": [
+    {
+      "event_key": "contract_set",
+      "label": "The exclusive contract is placed on the auction table",
+      "label_ar": "وضع العقد الحصري على طاولة المزاد",
+      "window_key": "03:50",
+      "position": 1,
+      "reveal_with": "exclusive_contract"
+    },
+    {
+      "event_key": "pressure_test",
+      "label": "Tarek runs the pump pressure test",
+      "label_ar": "طارق يجري اختبار ضغط المضخة",
+      "window_key": "04:10",
+      "position": 2,
+      "reveal_with": "pressure_log"
+    },
+    {
+      "event_key": "camera_off",
+      "label": "The cool-store camera breaker is switched off",
+      "label_ar": "إطفاء قاطع كاميرا المخزن البارد",
+      "window_key": "04:12",
+      "position": 3,
+      "reveal_with": "pressure_log"
+    },
+    {
+      "event_key": "seal_cut",
+      "label": "The pollen jar is opened and filled with sand",
+      "label_ar": "فتح جرة اللقاح وملؤها بالرمل",
+      "window_key": "04:15",
+      "position": 4,
+      "reveal_with": "cut_seal"
+    },
+    {
+      "event_key": "jar_hidden",
+      "label": "The real jar is hidden behind the filter",
+      "label_ar": "إخفاء الجرة الحقيقية خلف الفلتر",
+      "window_key": "04:25",
+      "position": 5,
+      "reveal_with": "hidden_jar"
+    },
+    {
+      "event_key": "swap_found",
+      "label": "Dalia finds the sand-filled jar",
+      "label_ar": "داليا تكتشف الجرة المملوءة بالرمل",
+      "window_key": "06:00",
+      "position": 6,
+      "reveal_with": "open_jar"
+    }
+  ],
+  "hints": [
+    {
+      "stage": "cool_store",
+      "position": 1,
+      "level": 1,
+      "hint_text": "Compare the jar's contents with the residue around its lip, then look at how the seal was opened.",
+      "hint_text_ar": "قارن محتوى الجرة بالبقايا حول حافتها، ثم انظر إلى طريقة فتح الختم.",
+      "penalty": -1
+    },
+    {
+      "stage": "cool_store",
+      "position": 2,
+      "level": 2,
+      "hint_text": "If the vent is too narrow and undisturbed, the intruder needed a key and the door.",
+      "hint_text_ar": "إذا كانت فتحة التهوية ضيقة وغير مضطربة، فالفاعل احتاج مفتاحًا واستخدم الباب.",
+      "penalty": -2
+    },
+    {
+      "stage": "irrigation_shed",
+      "position": 1,
+      "level": 2,
+      "hint_text": "The pressure log explains the camera gap. Follow the red clay from the trench to the filter.",
+      "hint_text_ar": "دفتر الضغط يفسر انقطاع الكاميرا. تتبّع الطين الأحمر من الخندق إلى الفلتر.",
+      "penalty": -2
+    },
+    {
+      "stage": "auction_courtyard",
+      "position": 1,
+      "level": 3,
+      "hint_text": "Separate the person who benefits from the sale from the person who benefits from stopping it.",
+      "hint_text_ar": "افصل بين من يستفيد من البيع ومن يستفيد من إيقافه.",
+      "penalty": -3
+    }
+  ],
+  "lab_procedures": [
+    {
+      "key": "sand_match",
+      "evidence": "open_jar",
+      "exam_type": "DOCUMENT",
+      "title": "Compare the sand with the filter grit",
+      "title_ar": "مقارنة الرمل بحبيبات الفلتر",
+      "requires": ["cut_seal"],
+      "result": "The grains match the coarse grit used in the irrigation filter, not the fine dune sand outside the cool store. The sand was brought from the shed.",
+      "result_ar": "تطابق الحبيبات الحصى الخشن المستخدم في فلتر الري، لا رمل الكثبان الناعم خارج المخزن. الرمل جاء من السقيفة.",
+      "report": {
+        "sample_ids": ["CS-01", "IR-04"],
+        "findings_ar": "تطابق معدني ولوني مع حصى الفلتر.",
+        "limitations_ar": "لا يحدد هوية من نقل الرمل."
+      },
+      "points": 10,
+      "position": 1
+    },
+    {
+      "key": "pollen_viability",
+      "evidence": "hidden_jar",
+      "exam_type": "OTHER",
+      "title": "Test the hidden pollen",
+      "title_ar": "فحص اللقاح المخفي",
+      "requires": ["open_jar"],
+      "result": "The pollen in the hidden jar is dry and viable. The grove can still be pollinated this season if the jar is returned before the heat rises.",
+      "result_ar": "اللقاح في الجرة المخفية جاف وصالح. يمكن تلقيح البستان هذا الموسم إذا أُعيدت الجرة قبل ارتفاع الحرارة.",
+      "report": {
+        "findings_ar": "حيوية عالية ورطوبة منخفضة.",
+        "limitations_ar": "الفحص يثبت صلاحية اللقاح لا مسؤولية حامله."
+      },
+      "points": 8,
+      "position": 2
+    },
+    {
+      "key": "clay_match",
+      "evidence": "red_boot_print",
+      "exam_type": "OTHER",
+      "title": "Compare the red clay",
+      "title_ar": "مقارنة الطين الأحمر",
+      "requires": ["hidden_jar"],
+      "result": "The clay on the print has the same mineral signature as the irrigation trench. The print was made after the trench was wetted for the pressure test.",
+      "result_ar": "الطين في الأثر يحمل البصمة المعدنية نفسها لخندق الري. وصُنع الأثر بعد ترطيب الخندق من أجل اختبار الضغط.",
+      "report": {
+        "findings_ar": "تطابق في الطين والرمل والحبيبات.",
+        "limitations_ar": "الأثر يثبت المرور لا هوية مرتديه."
+      },
+      "points": 8,
+      "position": 3
+    }
+  ],
+  "confrontations": [
+    {
+      "suspect": "yusra",
+      "evidence": "exclusive_contract",
+      "response": "Yes, I signed it. The grove needs the irrigation money. But if I wanted the sale, why would I empty the jar?",
+      "response_ar": "نعم، وقّعت العقد. البستان يحتاج أموال الري. لكن لو أردت البيع، فلماذا أفرغ الجرة؟",
+      "reveals_contradiction": false,
+      "points": 4
+    },
+    {
+      "suspect": "yusra",
+      "evidence": "cut_seal",
+      "response": "The seal was intact when I locked the store at 22:00. I gave no one my key.",
+      "response_ar": "كان الختم سليمًا عندما أقفلت المخزن الساعة 10 مساءً. ولم أعطِ مفتاحي لأحد.",
+      "reveals_contradiction": false,
+      "points": 4
+    },
+    {
+      "suspect": "yusra",
+      "evidence": "vent_grille",
+      "response": "The vent has been bolted since before I arrived. Whoever did this walked past my office with a key.",
+      "response_ar": "فتحة التهوية مغلقة بالمسامير منذ قبل أن أصل. من فعل هذا مرّ أمام مكتبي ومعه مفتاح.",
+      "reveals_contradiction": false,
+      "points": 3
+    },
+    {
+      "suspect": "tarek",
+      "evidence": "pressure_log",
+      "response": "I signed the test at 04:10. The camera always goes off when the pump surges; that is routine.",
+      "response_ar": "وقّعت على الاختبار الساعة 4:10. الكاميرا تنطفئ دائمًا عند اندفاع المضخة؛ هذا أمر معتاد.",
+      "reveals_contradiction": false,
+      "points": 4
+    },
+    {
+      "suspect": "tarek",
+      "evidence": "red_boot_print",
+      "response": "Every maintenance worker has those boots. The whole shed floor is red clay after a pressure test.",
+      "response_ar": "كل عامل صيانة يملك هذا الحذاء. أرض السقيفة كلها طين أحمر بعد اختبار الضغط.",
+      "reveals_contradiction": false,
+      "points": 3
+    },
+    {
+      "suspect": "tarek",
+      "evidence": "hidden_jar",
+      "response": "I have never seen that bag before. I do not know how the jar got behind my filter.",
+      "response_ar": "لم أرَ تلك الحقيبة من قبل. لا أعرف كيف وصلت الجرة خلف الفلتر الخاص بي.",
+      "reveals_contradiction": true,
+      "points": 8
+    },
+    {
+      "suspect": "dalia",
+      "evidence": "open_jar",
+      "response": "I opened the door at six and saw the sand immediately. I did not touch the jar before calling you.",
+      "response_ar": "فتحت الباب الساعة السادسة ورأيت الرمل فورًا. لم ألمس الجرة قبل الاتصال بك.",
+      "reveals_contradiction": false,
+      "points": 4
+    },
+    {
+      "suspect": "dalia",
+      "evidence": "cut_seal",
+      "response": "The cut is too clean for a fall. I catalogue seals; this one was opened with a blade.",
+      "response_ar": "القطع أنظف من أن يكون نتيجة سقوط. أنا أفهرس الأختام؛ هذا فُتح بأداة حادة.",
+      "reveals_contradiction": false,
+      "points": 5
+    },
+    {
+      "suspect": "dalia",
+      "evidence": "community_petition",
+      "response": "I signed because the archive should keep a duplicate. I wanted a legal copy, not a cancelled auction.",
+      "response_ar": "وقّعت لأن الأرشيف يجب أن يحتفظ بنسخة. أردت نسخة قانونية، لا إلغاء المزاد.",
+      "reveals_contradiction": false,
+      "points": 4
+    }
+  ],
+  "verdict": {
+    "suspect": "tarek",
+    "motives": [
+      { "id": "protect", "text": "Block the exclusive sale and keep the pollen in community hands", "text_ar": "عرقلة البيع الحصري وإبقاء اللقاح في أيدي المجتمع" },
+      { "id": "profit", "text": "Sell the pollen for personal profit", "text_ar": "بيع اللقاح لتحقيق ربح شخصي" },
+      { "id": "revenge", "text": "Take revenge on Yusra for a personal dispute", "text_ar": "الانتقام من يسرا بسبب خلاف شخصي" },
+      { "id": "error", "text": "Hide a mistake in the irrigation records", "text_ar": "إخفاء خطأ في سجلات الري" }
+    ],
+    "motive": "protect",
+    "methods": [
+      { "id": "swap", "text": "Swap the pollen for filter sand during the pressure test, then hide the real jar", "text_ar": "استبدال اللقاح برمل الفلتر أثناء اختبار الضغط ثم إخفاء الجرة الحقيقية" },
+      { "id": "fire", "text": "Burn the cool store to destroy the stock", "text_ar": "إحراق المخزن البارد لتدمير المخزون" },
+      { "id": "buyer", "text": "Persuade the buyer to withdraw the contract", "text_ar": "إقناع المشتري بسحب العقد" },
+      { "id": "flood", "text": "Flood the irrigation trench to block the auction", "text_ar": "إغراق خندق الري لعرقلة المزاد" }
+    ],
+    "method": "swap",
+    "key_evidence": ["open_jar", "cut_seal", "pressure_log", "red_boot_print", "hidden_jar", "community_petition"],
+    "timeline": ["contract_set", "pressure_test", "camera_off", "seal_cut", "jar_hidden", "swap_found"],
+    "weights": {
+      "suspect": 40,
+      "motive": 15,
+      "method": 20,
+      "evidence": 15,
+      "timeline": 10
+    }
+  },
+  "solution": {
+    "public_reveal": "Tarek Mahmoud swapped the Seventh Palm's pollen for filter sand during his 04:10 pressure test, using the seven-minute camera outage to enter the cool store with his key. He hid the real jar in a canvas bag behind the irrigation filter. The cut seal, the sand matching the filter grit, the red-clay print, the hidden viable pollen and his signed pressure log form the chain. The community petition gives him a motive: he wanted to stop the exclusive sale and keep the pollen in the oasis. But he did not sell the pollen and did not destroy it. The evidence proves sabotage and concealment, not theft for profit. Yusra's contract gave her a reason to keep the auction alive; Dalia's catalogue explains how the loss was detected. The grove can still be saved if the jar is returned before the heat rises.",
+    "public_reveal_ar": "استبدل طارق محمود لقاح النخلة السابعة برمل الفلتر أثناء اختبار الضغط الساعة 04:10، واستغل انقطاع الكاميرا سبع دقائق ليدخل المخزن البارد بمفتاحه. أخفى الجرة الحقيقية في حقيبة قماشية خلف فلتر الري. يشكل الختم المقطوع والرمل المطابق لحصى الفلتر وأثر الطين الأحمر واللقاح الحي المخفي ودفتر الضغط الموقّع سلسلة واحدة. ويمنحه طلب المجتمع دافعًا: أراد إيقاف البيع الحصري وإبقاء اللقاح في الواحة. لكنه لم يبع اللقاح ولم يتلفه. تثبت الأدلة التخريب والإخفاء، لا السرقة بقصد الربح. منح العقد يسرا سببًا لإبقاء المزاد قائمًا، ويفسر فهرس داليا كيف اكتُشف النقص. ويمكن إنقاذ البستان إذا أُعيدت الجرة قبل ارتفاع الحرارة.",
+    "alternative_hypotheses": [
+      {
+        "en": "Yusra stole the pollen to profit from the contract.",
+        "ar": "سرقت يسرا اللقاح للربح من العقد.",
+        "why_wrong_en": "Her financial interest ran toward completing the sale, and no evidence places her at the store or the hidden jar.",
+        "why_wrong_ar": "مصلحتها المالية كانت في إتمام البيع، ولا دليل يضعها في المخزن أو يربطها بالجرة المخفية."
+      },
+      {
+        "en": "Dalia destroyed the pollen to protect the archive.",
+        "ar": "أتلفت داليا اللقاح لحماية الأرشيف.",
+        "why_wrong_en": "She reported the loss immediately, and the viable pollen was found intact in the shed.",
+        "why_wrong_ar": "أبلغت عن الفقد فورًا، ووُجد اللقاح الحي سليمًا في السقيفة."
+      },
+      {
+        "en": "The jar was never opened and the sand was part of the original packing.",
+        "ar": "لم تُفتح الجرة قط وكان الرمل جزءًا من التغليف الأصلي.",
+        "why_wrong_en": "The cleanly cut seal and the pollen residue around the lip contradict the claim.",
+        "why_wrong_ar": "الختم المقطوع بنظافة وبقايا اللقاح حول الحافة تناقضان هذا الادعاء."
+      }
+    ],
+    "educational_explanation": "The case distinguishes motive, opportunity and proof. Yusra had a financial motive but no physical link. Tarek had both the opportunity created by the pressure test and physical evidence tying him to the hidden jar. The distinction between sabotage and theft matters: the pollen was concealed, not sold, and was recovered viable.",
+    "educational_explanation_ar": "تفرّق القضية بين الدافع والفرصة والإثبات. كان لدى يسرا دافع مالي لكن بلا رابط مادي. أما طارق فكانت لديه الفرصة التي أوجدها اختبار الضغط، وأدلة مادية تربطه بالجرة المخفية. والتمييز بين التخريب والسرقة مهم: اللقاح أُخفي ولم يُبع، ووُجد صالحًا."
+  }
+}
