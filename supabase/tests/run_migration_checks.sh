@@ -13,6 +13,10 @@ DB=${1:-mig}; HERE=$(cd "$(dirname "$0")" && pwd); M="$HERE/../migrations"
 
 psql -q -c "drop database if exists $DB" -c "create database $DB"
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/stub_supabase_schemas.sql"
+# Migrations 0064 and 0065 reference this authored-by UUID. Keep the fixture
+# confined to the disposable test database; production FKs remain unchanged.
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -c \
+  "insert into auth.users (id, email) values ('e4c4f81c-c8ed-4e43-8447-d1394951cb3d', 'migration-fixture@test.local') on conflict (id) do nothing"
 for f in "$M"/*.sql; do
   if ! psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f" >/dev/null 2>"$DB.mig.err"; then
     cat "$DB.mig.err" >&2
