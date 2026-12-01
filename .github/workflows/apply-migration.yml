@@ -1,0 +1,142 @@
+name: Apply production migration
+
+# Applies one numbered migration from supabase/migrations to Production through the
+# Supabase Management API, so the change is recorded in
+# supabase_migrations.schema_migrations like every other schema/data change.
+#
+# Manual only, main only. Name the migration file without ".sql"; the confirmation
+# phrase must match it exactly. It refuses to run when the name is already in
+# history, because re-running is never how a failure is retried.
+
+on:
+  workflow_dispatch:
+    inputs:
+      migration:
+        description: "Migration file name without .sql (e.g. 0065_detective_ring_road_1808)"
+        required: true
+        type: string
+      confirmation:
+        description: "Type APPLY <migration> TO PRODUCTION with the same name as above"
+        required: true
+        type: string
+      verify:
+        description: "Optional comma-separated text that must appear in the recorded SQL"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mysto-production-migrations
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      inputs.migration != '' &&
+      inputs.confirmation == format('APPLY {0} TO PRODUCTION', inputs.migration)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Validate the named migration
+        env:
+          MIGRATION_NAME: ${{ inputs.migration }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "$MIGRATION_NAME" | grep -Eq '^[0-9]{4}_[a-z0-9_]+$' \
+            || { echo "Not a valid migration name."; exit 1; }
+          FILE="supabase/migrations/${MIGRATION_NAME}.sql"
+          test -s "$FILE" || { echo "Missing or empty: $FILE"; exit 1; }
+          echo "Will apply $FILE"
+
+      - name: Apply and verify migration
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: zrbvgtqspekxrnnzegwh
+          MIGRATION_NAME: ${{ inputs.migration }}
+          VERIFY_TEXT: ${{ inputs.verify }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          FILE="supabase/migrations/${MIGRATION_NAME}.sql"
+          BASE="https://api.supabase.com/v1/projects/${PROJECT_REF}/database/migrations"
+          TMP="$(mktemp -d)"
+          trap 'rm -rf "$TMP"' EXIT
+
+          test -n "$SUPABASE_ACCESS_TOKEN"
+
+          echo "Checking migration history..."
+          curl --fail-with-body -sS \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            "$BASE" -o "$TMP/history.json"
+
+          if jq -e --arg n "$MIGRATION_NAME" \
+            'any(.[]; .name == $n)' "$TMP/history.json" >/dev/null; then
+            echo "Migration already exists. Refusing to apply again."
+            exit 1
+          fi
+
+          echo "Applying migration..."
+          jq -n --rawfile sql "$FILE" --arg name "$MIGRATION_NAME" \
+            '{query: $sql, name: $name}' > "$TMP/payload.json"
+
+          curl --fail-with-body -sS \
+            -X POST "$BASE" \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data-binary @"$TMP/payload.json" \
+            -o "$TMP/apply.json"
+
+          echo "Checking migration history again..."
+          curl --fail-with-body -sS \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            "$BASE" -o "$TMP/history-after.json"
+
+          MIGRATIONS="$(jq -c --arg n "$MIGRATION_NAME" \
+            '[.[] | select(.name == $n)]' "$TMP/history-after.json")"
+
+          if [ "$(echo "$MIGRATIONS" | jq 'length')" != "1" ]; then
+            echo "Expected exactly one history entry for $MIGRATION_NAME."
+            exit 1
+          fi
+
+          VERSION="$(echo "$MIGRATIONS" | jq -r '.[0].version')"
+
+          echo "Checking recorded SQL..."
+          curl --fail-with-body -sS \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            "$BASE/$VERSION" -o "$TMP/details.json"
+
+          RECORDED="$(jq -r '[.statements[]?] | join("\n")' "$TMP/details.json")"
+          test -n "$RECORDED" || { echo "History entry has no statements."; exit 1; }
+
+          FILE_BYTES="$(wc -c < "$FILE")"
+          RECORDED_CHARS="$(printf '%s' "$RECORDED" | wc -c)"
+          if [ "$RECORDED_CHARS" -lt $((FILE_BYTES * 8 / 10)) ]; then
+            echo "Recorded SQL is much shorter than $FILE: ${RECORDED_CHARS} vs ${FILE_BYTES} bytes."
+            exit 1
+          fi
+
+          if [ -n "$VERIFY_TEXT" ]; then
+            IFS=',' read -ra NEEDLES <<< "$VERIFY_TEXT"
+            for needle in "${NEEDLES[@]}"; do
+              trimmed="$(echo "$needle" | sed 's/^ *//; s/ *$//')"
+              [ -z "$trimmed" ] && continue
+              if ! printf '%s' "$RECORDED" | grep -qF -- "$trimmed"; then
+                echo "Recorded SQL is missing expected text: $trimmed"
+                exit 1
+              fi
+            done
+          fi
+
+          echo "SUCCESS: $MIGRATION_NAME was applied and its recorded SQL was verified."
+          echo "Migration version: $VERSION"
+          echo "Recorded characters: $RECORDED_CHARS of file bytes: $FILE_BYTES"
