@@ -21,6 +21,8 @@ export function AuditSummaryCards({ rows, ar }: { rows: CaseAuditSummary[]; ar: 
         ['الأدلة', String(total.evidence), 'إجمالي بنود الأدلة'],
         ['اتراجعت', `${total.reviewed} (${total.completion}%)`, 'مراجعة بصرية مكتملة'],
         ['محتاجة مراجعة', String(total.needsReview), 'لسه محتاجة عين بشرية'],
+        ['صحيحة', String(total.correct), 'الكائن موجود والمربع بيغطيه'],
+        ['اتصححت', String(total.corrected), 'الإحداثيات اتصححت'],
         ['مش ظاهرة', String(total.notVisible), 'الكائن مش موجود في الصورة'],
         ['صور بديلة', String(total.imageReplacement), 'الصورة مش مناسبة'],
         ['مراجعة يدوية', String(total.manualReview), 'الكائن غامض'],
@@ -33,6 +35,8 @@ export function AuditSummaryCards({ rows, ar }: { rows: CaseAuditSummary[]; ar: 
         ['Evidence', String(total.evidence), 'Total evidence items'],
         ['Reviewed', `${total.reviewed} (${total.completion}%)`, 'Completed visual reviews'],
         ['Needs review', String(total.needsReview), 'Still waiting for a human'],
+        ['Correct', String(total.correct), 'Object found and covered'],
+        ['Corrected', String(total.corrected), 'Coordinates were fixed'],
         ['Not visible', String(total.notVisible), 'Object absent from the image'],
         ['Image replace', String(total.imageReplacement), 'Image unsuitable'],
         ['Manual review', String(total.manualReview), 'Ambiguous object'],
@@ -64,11 +68,11 @@ export function AuditCaseTable({
   loadErrors?: Record<string, string[]>
 }) {
   const headers = ar
-    ? ['القضية', 'الحالة', 'المشاهد', 'الأدلة', 'مناطق سليمة', 'محتاجة مراجعة', 'مش ظاهرة', 'صور بديلة', 'مراجعة يدوية', 'صور مش بتحمّل', 'الإنجاز', '']
-    : ['Case', 'Status', 'Scenes', 'Evidence', 'Valid regions', 'Needs review', 'Not visible', 'Image replace', 'Manual review', 'Load errors', 'Completion', '']
+    ? ['القضية', 'الحالة', 'المشاهد', 'الأدلة', 'مناطق سليمة', 'محتاجة مراجعة', 'مش ظاهرة', 'صور بديلة', 'مراجعة يدوية', 'صور ناقصة', 'صور مش بتحمّل', 'الإنجاز', '']
+    : ['Case', 'Status', 'Scenes', 'Evidence', 'Valid regions', 'Needs review', 'Not visible', 'Image replace', 'Manual review', 'Missing images', 'Load errors', 'Completion', '']
   return (
     <div className="card overflow-x-auto p-0" dir={ar ? 'rtl' : 'ltr'}>
-      <table className="w-full min-w-[62rem] border-collapse text-sm">
+      <table className="w-full min-w-[68rem] border-collapse text-sm">
         <thead>
           <tr className="border-b border-parchment-200/15 text-start">
             {headers.map((h, i) => (
@@ -96,7 +100,8 @@ export function AuditCaseTable({
                 <td className={`p-2 ${row.not_visible ? 'text-[#ff8b8e]' : ''}`}>{row.not_visible}</td>
                 <td className={`p-2 ${row.image_replacement ? 'text-[#c4b5fd]' : ''}`}>{row.image_replacement}</td>
                 <td className={`p-2 ${row.manual_review ? 'text-amber-300' : ''}`}>{row.manual_review}</td>
-                <td className={`p-2 ${failed || row.missing_images ? 'text-danger' : ''}`}>{failed + row.missing_images}</td>
+                <td className={`p-2 ${row.missing_images ? 'text-danger' : ''}`}>{row.missing_images}</td>
+                <td className={`p-2 ${failed ? 'text-danger' : ''}`}>{failed}</td>
                 <td className="p-2">
                   <div className="flex items-center gap-2">
                     <span className="h-1.5 w-20 overflow-hidden rounded-full bg-white/10" aria-hidden="true">

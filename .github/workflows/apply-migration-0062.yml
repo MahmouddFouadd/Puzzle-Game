@@ -1,0 +1,96 @@
+name: Apply Detective Migration 0062
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Type APPLY 0062 TO PRODUCTION"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mysto-production-migration-0062
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'APPLY 0062 TO PRODUCTION'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Validate migration file
+        run: |
+          test -s supabase/migrations/0062_detective_missing_zoom_warning.sql
+
+      - name: Apply and verify migration
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: zrbvgtqspekxrnnzegwh
+          MIGRATION_NAME: "0062_detective_missing_zoom_warning"
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          FILE="supabase/migrations/0062_detective_missing_zoom_warning.sql"
+          BASE="https://api.supabase.com/v1/projects/${PROJECT_REF}/database/migrations"
+          TMP="$(mktemp -d)"
+          trap 'rm -rf "$TMP"' EXIT
+
+          test -n "$SUPABASE_ACCESS_TOKEN"
+
+          echo "Checking migration history..."
+          curl --fail-with-body -sS \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            "$BASE" -o "$TMP/history.json"
+
+          if jq -e --arg n "$MIGRATION_NAME" \
+            'any(.[]; .name == $n)' "$TMP/history.json" >/dev/null; then
+            echo "Migration already exists. Refusing to apply again."
+            exit 1
+          fi
+
+          echo "Applying migration..."
+          jq -n --rawfile sql "$FILE" --arg name "$MIGRATION_NAME" \
+            '{query: $sql, name: $name}' > "$TMP/payload.json"
+
+          curl --fail-with-body -sS \
+            -X POST "$BASE" \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data-binary @"$TMP/payload.json" \
+            -o "$TMP/apply.json"
+
+          echo "Checking migration history again..."
+          curl --fail-with-body -sS \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            "$BASE" -o "$TMP/history-after.json"
+
+          VERSION="$(jq -r --arg n "$MIGRATION_NAME" \
+            '[.[] | select(.name == $n)][0].version // empty' \
+            "$TMP/history-after.json")"
+
+          if [ -z "$VERSION" ]; then
+            echo "Migration was not found in history."
+            exit 1
+          fi
+
+          echo "Checking recorded SQL..."
+          curl --fail-with-body -sS \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            "$BASE/$VERSION" -o "$TMP/details.json"
+
+          jq -e '
+            ([.statements[]?] | join("\n")) as $sql
+            | ($sql | contains("missing_zoom_image"))
+              and ($sql | contains("hotspot_out_of_bounds"))
+              and ($sql | contains("hotspot_too_small"))
+              and ($sql | contains("duplicate_evidence_keys"))
+          ' "$TMP/details.json" >/dev/null
+
+          echo "SUCCESS: Migration 0062 was applied and its recorded SQL was verified."
+          echo "Migration version: $VERSION"

@@ -1,0 +1,60 @@
+name: Manual Production Database Backup
+
+on:
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Verify database connection
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          test -n "$SUPABASE_DB_URL"
+          echo "Database secret is configured."
+
+      - name: Backup database roles
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          supabase db dump --remote="$SUPABASE_DB_URL" \
+            -f roles.sql --role-only
+
+      - name: Backup database schema
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          supabase db dump --remote="$SUPABASE_DB_URL" \
+            -f schema.sql
+
+      - name: Backup database data
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          supabase db dump --remote="$SUPABASE_DB_URL" \
+            -f data.sql --use-copy --data-only \
+            -x "storage.buckets_vectors" \
+            -x "storage.vector_indexes"
+
+      - name: Verify backup files
+        run: |
+          test -s roles.sql
+          test -s schema.sql
+          test -s data.sql
+          ls -lh roles.sql schema.sql data.sql
+
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mysto-production-backup
+          path: |
+            roles.sql
+            schema.sql
+            data.sql
+          retention-days: 7

@@ -3,13 +3,15 @@ import { supabase } from '../lib/supabase'
 import { uploadCaseAsset, validateCaseAssetFile, deleteCaseAssetObject, assetErrorText } from './assets'
 import { sceneImageUrl, auditErrorText, commitSceneAudit } from './auditApi'
 import {
-  buildChanges, buildCommitItems, clampView, commitProblems,
-  issue, isValidRect, normalizeRect, pointerToPercent, pushHistory, redoHistory,
-  reviewLabel, reviewRequiresNote, REVIEW_STATUSES, sameRect, toAuditDrafts, undoHistory, validateRect,
+  buildChanges, buildCommitItems, clampView, commitProblems, filterEvidence,
+  issue, isValidRect, neighbourId, normalizeRect, pointerToPercent, pushHistory, redoHistory,
+  resetReviewsForImage, reviewLabel, reviewRequiresNote, REVIEW_STATUSES, sameRect, toAuditDrafts, undoHistory, validateRect,
   IDENTITY, type AuditDraft, type AuditEvidenceInput, type AuditIssue, type History,
   type ReviewStatus, type ViewTransform
 } from './audit'
 import { moveRect, resizeRect, type Handle, type Rect } from './hotspotGeometry'
+import { analyzeOverlaps } from './overlapAnalysis'
+import { OverlapRiskPanel } from './OverlapRiskPanel'
 
 type Scene = { id: string; position: number; title: string; title_ar: string; image_path: string }
 type Props = {
@@ -19,6 +21,8 @@ type Props = {
   scene: Scene
   evidence: AuditEvidenceInput[]
   ar: boolean
+  /** True when the case is live: structural edits belong to the case editor, not the audit screen. */
+  published?: boolean
   onCommitted: () => Promise<void> | void
 }
 type Gesture =
@@ -44,9 +48,10 @@ const STATUS_CHIP: Record<ReviewStatus | 'UNREVIEWED', string> = {
 }
 const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/0+$/, '').replace(/\.$/, ''))
 /** Full-screen-friendly scene auditor: zoom, pan, drag, resize, review and commit. */
-export function EvidenceAuditEditor({ caseId, caseTitle, caseTitleAr, scene, evidence, ar, onCommitted }: Props) {
+export function EvidenceAuditEditor({ caseId, caseTitle, caseTitleAr, scene, evidence, ar, published = false, onCommitted }: Props) {
   const [history, setHistory] = useState<History<AuditDraft[]>>(() => ({ past: [], present: toAuditDrafts(evidence, scene.image_path), future: [] }))
   const [selected, setSelected] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
   const [view, setView] = useState<ViewTransform>(IDENTITY)
   const [ratio, setRatio] = useState(16 / 9)
   const [imageFailed, setImageFailed] = useState(false)
@@ -83,6 +88,8 @@ export function EvidenceAuditEditor({ caseId, caseTitle, caseTitleAr, scene, evi
   }, [evidence, scene.id, scene.image_path])
 
   const drafts = history.present
+  const visible = useMemo(() => filterEvidence(drafts, query), [drafts, query])
+  const visibleIds = useMemo(() => visible.map((d) => d.id), [visible])
   const shownImage = pending?.url ?? sceneImageUrl(scene.image_path)
   const original = useMemo(() => new Map(evidence.map((e) => [e.id, e])), [evidence])
   const selectedDraft = drafts.find((d) => d.id === selected) ?? null
@@ -92,6 +99,11 @@ export function EvidenceAuditEditor({ caseId, caseTitle, caseTitleAr, scene, evi
     [evidence, drafts, pending, scene.image_path]
   )
   const unreviewed = useMemo(() => drafts.filter((d) => d.status === 'UNREVIEWED').length, [drafts])
+  const overlapRisks = useMemo(() => analyzeOverlaps(drafts), [drafts])
+  const overlapItems = useMemo(
+    () => drafts.map((d) => ({ id: d.id, title: d.public_title, titleAr: d.public_title_ar })),
+    [drafts]
+  )
 
   const commit = (next: AuditDraft[], record = true) => {
     setHistory((h) => (record ? pushHistory(h, next) : { ...h, present: next }))
@@ -201,20 +213,21 @@ export function EvidenceAuditEditor({ caseId, caseTitle, caseTitleAr, scene, evi
   }
 
   const onWheel = (e: React.WheelEvent) => {
-    if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) > 0) {
-      e.preventDefault()
-      const rect = frameRect()
-      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15
-      const pointer = { x: e.clientX - rect.left, y: e.clientY - rect.top }
-      const center = { x: rect.width / 2, y: rect.height / 2 }
-      const nextScale = Math.min(6, Math.max(1, view.scale * factor))
-      const applied = nextScale / view.scale
-      setView(clampView({
-        scale: nextScale,
-        offsetX: (view.offsetX + center.x - pointer.x) * applied - center.x + pointer.x,
-        offsetY: (view.offsetY + center.y - pointer.y) * applied - center.y + pointer.y
-      }, { width: rect.width, height: rect.height }))
-    }
+    // Only take the wheel when zooming is what the user asked for; otherwise the page keeps
+    // scrolling over a big scene image.
+    if (!(e.ctrlKey || e.metaKey || view.scale > 1)) return
+    e.preventDefault()
+    const rect = frameRect()
+    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15
+    const pointer = { x: e.clientX - rect.left, y: e.clientY - rect.top }
+    const center = { x: rect.width / 2, y: rect.height / 2 }
+    const nextScale = Math.min(6, Math.max(1, view.scale * factor))
+    const applied = nextScale / view.scale
+    setView(clampView({
+      scale: nextScale,
+      offsetX: (view.offsetX + center.x - pointer.x) * applied - center.x + pointer.x,
+      offsetY: (view.offsetY + center.y - pointer.y) * applied - center.y + pointer.y
+    }, { width: rect.width, height: rect.height }))
   }
 
   const zoom = (factor: number) => {
@@ -273,8 +286,10 @@ export function EvidenceAuditEditor({ caseId, caseTitle, caseTitleAr, scene, evi
       setUploading(ar ? 'بنرفع الصورة…' : 'Uploading the image…')
       const asset = await uploadCaseAsset({ caseId, kind: 'scene', file })
       setPending({ url: asset.url, path: asset.path, width: size.width, height: size.height, name: file.name })
+      // The new picture has not been looked at yet, so every earlier decision is void.
+      setHistory((h) => ({ past: [], present: resetReviewsForImage(h.present), future: [] }))
       setUploading(null)
-      setImgMsg({ ok: true, text: ar ? 'الصورة جاهزة للمعاينة. مش هتتحفظ غير بعد التأكيد.' : 'Preview ready. Nothing is saved until you commit.' })
+      setImgMsg({ ok: true, text: ar ? 'الصورة جاهزة للمعاينة. اتلغت كل نتائج المراجعة القديمة — راجع كل دليل على الصورة الجديدة. مش هيتحفظ غير بعد التأكيد.' : 'Preview ready. Every earlier review decision was cleared — re-verify every evidence item on the new image. Nothing is saved until you commit.' })
     } catch (e) {
       setUploading(null)
       const message = e instanceof Error ? e.message : ''
@@ -373,6 +388,11 @@ export function EvidenceAuditEditor({ caseId, caseTitle, caseTitleAr, scene, evi
     }
   }
 
+  const goTo = (delta: 1 | -1) => {
+    const next = neighbourId(visibleIds, selected, delta)
+    if (next) setSelected(next)
+  }
+
   const selectedIssues = selectedDraft ? issuesOf(selectedDraft) : []
   const dirty = changes.length > 0 || Boolean(pending)
 
@@ -427,6 +447,7 @@ export function EvidenceAuditEditor({ caseId, caseTitle, caseTitleAr, scene, evi
                   <div key={d.id} data-hotspot="1" role="button" tabIndex={0}
                     aria-label={`${d.public_title_ar || d.public_title} — ${reviewLabel(d.status, ar)}`}
                     onPointerDown={handler()}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelected(d.id) } }}
                     className={`absolute cursor-move rounded-md border-2 ${invalid ? 'border-[#e5484d]' : STATUS_TONE[d.status]} ${on ? 'ring-2 ring-gold-400 ring-offset-1 ring-offset-black' : ''}`}
                     style={{ left: `${d.x}%`, top: `${d.y}%`, width: `${d.width}%`, height: `${d.height}%` }}>
                     <span className="pointer-events-none absolute -top-5 start-0 max-w-[15rem] truncate rounded bg-black/80 px-1 text-[11px] text-white">
@@ -443,12 +464,19 @@ export function EvidenceAuditEditor({ caseId, caseTitle, caseTitleAr, scene, evi
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="opacity-60">{ar ? 'الإحداثيات محفوظة كنِسَب من الصورة (0–100%) — مش بكسل الشاشة.' : 'Coordinates are stored as image percentages (0–100%), never screen pixels.'}</span>
-            <button type="button" className="btn-ghost min-h-0 px-2 py-1 text-xs" onClick={() => setAddOpen((v) => !v)}>{ar ? '＋ إضافة دليل' : '＋ Add evidence'}</button>
+            {!published && (
+              <button type="button" className="btn-ghost min-h-0 px-2 py-1 text-xs" onClick={() => setAddOpen((v) => !v)}>{ar ? '＋ إضافة دليل' : '＋ Add evidence'}</button>
+            )}
             <button type="button" className="btn-ghost min-h-0 px-2 py-1 text-xs" onClick={() => fileInput.current?.click()} disabled={Boolean(uploading)}>{ar ? '🖼️ استبدال صورة المشهد' : '🖼️ Replace scene image'}</button>
             <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only"
               aria-label={ar ? 'اختيار صورة مشهد بديلة' : 'Choose a replacement scene image'}
               onChange={(e) => { const f = e.target.files?.[0] ?? null; e.target.value = ''; void pickImage(f) }} />
             {uploading && <span role="status" className="opacity-70">{uploading}</span>}
+            {published && (
+              <span className="opacity-70">
+                {ar ? 'القضية منشورة: إضافة أو حذف الأدلة من محرر القضية، والمراجعة بس من هنا.' : 'This case is live: add or remove evidence in the case editor; review decisions only here.'}
+              </span>
+            )}
           </div>
           {imgMsg && <p role={imgMsg.ok ? 'status' : 'alert'} className={`text-sm ${imgMsg.ok ? 'text-teal-300' : 'text-danger'}`}>{imgMsg.text}</p>}
 
@@ -475,8 +503,13 @@ export function EvidenceAuditEditor({ caseId, caseTitle, caseTitleAr, scene, evi
               <h3 className="font-display text-lg">{ar ? 'أدلة المشهد' : 'Scene evidence'} ({drafts.length})</h3>
               <span className="text-xs opacity-60">{ar ? 'محتاجة مراجعة' : 'Needs review'}: {unreviewed}</span>
             </div>
+            <label className="block text-sm">
+              <span className="sr-only">{ar ? 'بحث في الأدلة' : 'Search evidence'}</span>
+              <input className="input" value={query} onChange={(e) => setQuery(e.target.value)}
+                placeholder={ar ? 'ابحث في أدلة المشهد…' : 'Search this scene’s evidence…'} />
+            </label>
             <ul className="max-h-64 space-y-1 overflow-auto text-sm">
-              {drafts.map((d) => (
+              {visible.map((d) => (
                 <li key={d.id}>
                   <button type="button" onClick={() => setSelected(d.id)}
                     className={`w-full rounded-lg px-2 py-1.5 text-start ${d.id === selected ? 'bg-gold-500/20' : 'hover:bg-white/5'}`}>
@@ -494,14 +527,28 @@ export function EvidenceAuditEditor({ caseId, caseTitle, caseTitleAr, scene, evi
                 </li>
               ))}
               {!drafts.length && <li className="opacity-60">{ar ? 'المشهد مالوش أدلة.' : 'This scene has no evidence.'}</li>}
+              {drafts.length > 0 && !visible.length && <li className="opacity-60">{ar ? 'مفيش دليل مطابق للبحث.' : 'No evidence matches this search.'}</li>}
             </ul>
           </div>
 
+          <OverlapRiskPanel risks={overlapRisks} items={overlapItems} selected={selected} ar={ar} onSelect={setSelected} />
+
           {selectedDraft ? (
             <div className="card space-y-2">
-              <div>
-                <h3 className="font-display text-xl">{selectedDraft.public_title_ar || selectedDraft.public_title}</h3>
-                <p className="text-sm opacity-70">{selectedDraft.public_title}</p>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-display text-xl">{selectedDraft.public_title_ar || selectedDraft.public_title}</h3>
+                  <p className="text-sm opacity-70">{selectedDraft.public_title}</p>
+                  <p className="mt-0.5 truncate font-mono text-[10px] opacity-45" dir="ltr">{selectedDraft.evidence_key} · {selectedDraft.id}</p>
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  <button type="button" className="btn-ghost min-h-0 px-2 py-1 text-xs" onClick={() => goTo(-1)}
+                    disabled={visibleIds.indexOf(selectedDraft.id) <= 0}
+                    aria-label={ar ? 'الدليل السابق' : 'Previous evidence'}>{ar ? '→ السابق' : '← Prev'}</button>
+                  <button type="button" className="btn-ghost min-h-0 px-2 py-1 text-xs" onClick={() => goTo(1)}
+                    disabled={visibleIds.indexOf(selectedDraft.id) >= visibleIds.length - 1}
+                    aria-label={ar ? 'الدليل التالي' : 'Next evidence'}>{ar ? 'التالي ←' : 'Next →'}</button>
+                </div>
               </div>
               <div className="rounded-xl bg-black/30 p-2 text-xs">
                 <p className="font-mono" dir="ltr">x {fmt(selectedDraft.x)}% · y {fmt(selectedDraft.y)}% · w {fmt(selectedDraft.width)}% · h {fmt(selectedDraft.height)}%</p>
@@ -541,7 +588,9 @@ export function EvidenceAuditEditor({ caseId, caseTitle, caseTitleAr, scene, evi
               </label>
               <div className="flex gap-2">
                 <button type="button" className="btn-primary min-h-0 flex-1 px-3 py-1.5 text-sm" disabled={!dirty} onClick={openCommit}>{ar ? 'مراجعة وحفظ' : 'Review & commit'}</button>
-                <button type="button" className="btn-ghost min-h-0 px-3 py-1.5 text-sm" onClick={() => void removeEvidence(selectedDraft)}>{ar ? 'حذف' : 'Delete'}</button>
+                {!published && (
+                  <button type="button" className="btn-ghost min-h-0 px-3 py-1.5 text-sm" onClick={() => void removeEvidence(selectedDraft)}>{ar ? 'حذف' : 'Delete'}</button>
+                )}
               </div>
             </div>
           ) : (
