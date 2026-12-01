@@ -8,8 +8,9 @@
 -- Scope: one published case with four scenes (crash site, fuel depot, control room,
 -- maintenance bay), twelve evidence rows whose hotspot boxes were measured on the shipped
 -- plates, a close-up for each row, four suspects with portraits and statements, twelve
--- questions (including the single FINAL_CONCLUSION the finish gate needs), eight
--- confrontations, seven timeline events, five hints, eight relations and the solution.
+-- questions (including the single FINAL_CONCLUSION the finish gate needs), seven timeline
+-- events, five hints, eight relations and the solution. (No confrontations: the case runs
+-- the classic flow, which has no interrogation panel.)
 --
 -- Art ships in public/media/detective/ring-road-1808/.
 -- Data-only and idempotent: fixed UUIDs with ON CONFLICT DO NOTHING.
@@ -589,48 +590,5 @@ values
    $q$درسان. التاكوغراف وعصا القياس وتسلسل الأختام سجلات، والسجلات لا تساوم: هي الشهود الوحيدة التي لا تُخاف. والتوقيع ادّعاء عن قياس — وحين يغيب القياس، يكون التوقيع هو الجريمة.$q$)
 on conflict (id) do nothing;
 
--- ---------------------------------------------------------------------------
--- Confrontations
--- ---------------------------------------------------------------------------
-insert into public.detective_confrontations
-  (id, version_id, suspect_id, evidence_id, response, response_ar, reveals_contradiction, points)
-values
-  ('5c0b0000-0000-4000-8000-000000001401', '5c0b0000-0000-4000-8000-000000000002',
-   '5c0b0000-0000-4000-8000-000000000902', '5c0b0000-0000-4000-8000-000000000201',
-   $q$A dipstick reads low in the cold. Every yard in Egypt loses a few litres a month.$q$,
-   $q$عصا القياس تقرأ أقل في البرد. كل ساحة في مصر تفقد بضعة لترات شهريًا.$q$, true, 15),
-  ('5c0b0000-0000-4000-8000-000000001402', '5c0b0000-0000-4000-8000-000000000002',
-   '5c0b0000-0000-4000-8000-000000000902', '5c0b0000-0000-4000-8000-000000000202',
-   $q$Those drums are gantry solvent. They have stood there since before you were posted here.$q$,
-   $q$تلك البراميل مذيب للمنصة. واقفة هناك قبل أن تُنتدب إلى هنا.$q$, true, 15),
-  ('5c0b0000-0000-4000-8000-000000001403', '5c0b0000-0000-4000-8000-000000000002',
-   '5c0b0000-0000-4000-8000-000000000902', '5c0b0000-0000-4000-8000-000000000203',
-   $q$Seals go missing. I sign for what the clerk hands me, nothing more.$q$,
-   $q$الأختام تُفقد. أوقّع على ما يناوله الكاتب لي، لا أكثر.$q$, true, 10),
-  ('5c0b0000-0000-4000-8000-000000001404', '5c0b0000-0000-4000-8000-000000000002',
-   '5c0b0000-0000-4000-8000-000000000901', '5c0b0000-0000-4000-8000-000000000102',
-   $q$Forty metres of my own brakes on the road. I want that measured, not remembered.$q$,
-   $q$أربعون مترًا من فراملي على الطريق. أريد أن تُقاس لا أن تُتذكّر.$q$, false, 5),
-  ('5c0b0000-0000-4000-8000-000000001405', '5c0b0000-0000-4000-8000-000000000002',
-   '5c0b0000-0000-4000-8000-000000000901', '5c0b0000-0000-4000-8000-000000000101',
-   $q$That tank passed inspection on paper the day before. Ask them how a paper inspection holds a seam.$q$,
-   $q$ذلك الخزان مرّ بفحص على الورق قبل يوم. اسألهم كيف يمسك فحص ورقي بلحام.$q$, true, 15),
-  ('5c0b0000-0000-4000-8000-000000001406', '5c0b0000-0000-4000-8000-000000000002',
-   '5c0b0000-0000-4000-8000-000000000903', '5c0b0000-0000-4000-8000-000000000401',
-   $q$That is my stamp and not my hand. I refused to sign that line on Monday and said so in writing.$q$,
-   $q$هذا ختمي وليس خطي. رفضت التوقيع على ذلك السطر يوم الاثنين وقلت ذلك كتابةً.$q$, true, 20),
-  ('5c0b0000-0000-4000-8000-000000001407', '5c0b0000-0000-4000-8000-000000000002',
-   '5c0b0000-0000-4000-8000-000000000903', '5c0b0000-0000-4000-8000-000000000402',
-   $q$I wrote the lining depth in my report. The truck went out anyway, and it was not my decision.$q$,
-   $q$كتبت عمق البطانة في تقريري. وخرجت الشاحنة رغم ذلك، ولم يكن القرار قراري.$q$, true, 15),
-  ('5c0b0000-0000-4000-8000-000000001408', '5c0b0000-0000-4000-8000-000000000002',
-   '5c0b0000-0000-4000-8000-000000000904', '5c0b0000-0000-4000-8000-000000000303',
-   $q$I was behind a truck for two exits. Half this road was behind that truck.$q$,
-   $q$كنت خلف شاحنة لمخرجين. نصف هذا الطريق كان خلف تلك الشاحنة.$q$, false, 5),
-  ('5c0b0000-0000-4000-8000-000000001409', '5c0b0000-0000-4000-8000-000000000002',
-   '5c0b0000-0000-4000-8000-000000000904', '5c0b0000-0000-4000-8000-000000000103',
-   $q$I never touched that cable. I do not climb poles for anybody.$q$,
-   $q$لم ألمس ذلك الكابل. أنا لا أصعد الأعمدة لأحد.$q$, true, 10)
-on conflict (id) do nothing;
 
 commit;
