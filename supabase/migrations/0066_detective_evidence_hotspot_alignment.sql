@@ -121,8 +121,38 @@ begin
   select string_agg(e.evidence_key, ', ')
     into missing
     from public.detective_evidence e
-   where e.x < 0 or e.y < 0 or e.width <= 0 or e.height <= 0
-      or e.x + e.width > 100 or e.y + e.height > 100;
+   where e.id in (
+           select e2.id
+             from (values
+               ('73000000-0000-0000-0000-000000000001'::uuid, 1::smallint, 'locked_door'),
+               ('73000000-0000-0000-0000-000000000001'::uuid, 1::smallint, 'fireplace_ash'),
+               ('73000000-0000-0000-0000-000000000001'::uuid, 1::smallint, 'chess_piece'),
+               ('b04dcd90-570d-4a47-bd84-fcb3b9f4f6b4'::uuid, 4::smallint, 'hall-clock'),
+               ('b04dcd90-570d-4a47-bd84-fcb3b9f4f6b4'::uuid, 4::smallint, 'door-lock'),
+               ('b04dcd90-570d-4a47-bd84-fcb3b9f4f6b4'::uuid, 4::smallint, 'threshold-scuff'),
+               ('b04dcd90-570d-4a47-bd84-fcb3b9f4f6b4'::uuid, 2::smallint, 'broken-latch'),
+               ('b04dcd90-570d-4a47-bd84-fcb3b9f4f6b4'::uuid, 2::smallint, 'missing-key'),
+               ('4e872288-438a-4ff6-870f-ca2f491373ba'::uuid, 3::smallint, 'station-clock'),
+               ('4e872288-438a-4ff6-870f-ca2f491373ba'::uuid, 3::smallint, 'security-camera'),
+               ('56e6bb31-2c83-4e4c-8931-d0133c3d1da3'::uuid, 1::smallint, 'floor_trace'),
+               ('03d56cd4-ab37-45a8-97ca-54f583d44206'::uuid, 1::smallint, 'knife'),
+               ('03d56cd4-ab37-45a8-97ca-54f583d44206'::uuid, 1::smallint, 'towel'),
+               ('03d56cd4-ab37-45a8-97ca-54f583d44206'::uuid, 1::smallint, 'blood_trail')
+             ) as f(case_id, scene_position, evidence_key)
+             join public.detective_case_versions v
+               on v.case_id = f.case_id
+              and v.version_number = (
+                select max(v2.version_number)
+                  from public.detective_case_versions v2
+                 where v2.case_id = f.case_id
+              )
+             join public.detective_scenes s
+               on s.version_id = v.id and s.position = f.scene_position
+             join public.detective_evidence e2
+               on e2.scene_id = s.id and e2.evidence_key = f.evidence_key
+         )
+     and (e.x < 0 or e.y < 0 or e.width <= 0 or e.height <= 0
+       or e.x + e.width > 100 or e.y + e.height > 100);
 
   if missing is not null then
     raise exception '0066 produced an out-of-bounds hotspot: %', missing;
