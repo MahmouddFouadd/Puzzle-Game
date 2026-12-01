@@ -324,7 +324,7 @@ export function ResultsPhase({ state, reload, onLeave }: { state: BakasaState; r
               {!g && <div className="text-xs opacity-70">{ar ? 'ما خمّنش' : 'No guess'}</div>}</div>) })}
         </div>
         <p className={stage >= 1 ? '' : 'opacity-0'}>{ar ? `البِكس كان: ${spyNames}` : `The spy was: ${spyNames}`}</p>
-        <div className="mx-auto w-fit rounded-2xl bg-white px-6 py-2 font-display text-3xl text-bk-900">{state.round?.emoji} {ar ? rv.word_ar : rv.word_en || rv.word_ar}</div>
+        <div className="mx-auto w-fit rounded-2xl bg-white px-6 py-2 font-display text-3xl text-bk-900">{ar ? rv.word_ar : rv.word_en || rv.word_ar}</div>
         {rv.winner !== 'ABANDONED' && <p className={`text-lg font-bold ${myDelta > 0 ? 'text-bk-lime' : 'text-[#ff9b9b]'}`} dir="auto">{myDelta > 0 ? (ar ? `كسبت +${myDelta} نقطة! 🏆` : `You earned +${myDelta}! 🏆`) : (ar ? 'ما خدتش نقط الجولة دي' : 'No points this round')}</p>}
       </section>
 
