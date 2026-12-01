@@ -19,6 +19,7 @@ export function SceneViewer({ src, alt, boxes, hint, onTap, onBoxClick, overlay 
   const inner = useRef<HTMLDivElement>(null)
   const [t, setT] = useState({ s: 1, x: 0, y: 0 })
   const [ratio, setRatio] = useState(16 / 10)
+  const [stage, setStage] = useState<{ w: number; h: number } | null>(null)
   const [full, setFull] = useState(false)
   const [failed, setFailed] = useState(false)
   const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([])
@@ -31,6 +32,28 @@ export function SceneViewer({ src, alt, boxes, hint, onTap, onBoxClick, overlay 
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFull(false) }
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey)
   }, [full])
+
+  // The frame can be wider or taller than the picture (a max-height clamp or a narrow phone).
+  // Hotspots are image percentages, so the layer they live in must be the *picture* rectangle,
+  // exactly like CSS `object-fit: contain`, never the frame itself.
+  useEffect(() => {
+    const el = frame.current
+    if (!el) return
+    const measure = () => {
+      const cw = el.clientWidth, ch = el.clientHeight
+      if (!cw || !ch) return
+      const w = Math.min(cw, ch * ratio)
+      setStage({ w, h: w / ratio })
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure)
+      return () => window.removeEventListener('resize', measure)
+    }
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [ratio, full])
 
   const clamp = useCallback((n: { s: number; x: number; y: number }) => {
     const el = frame.current
@@ -89,12 +112,13 @@ export function SceneViewer({ src, alt, boxes, hint, onTap, onBoxClick, overlay 
 
   return (
     <div className={full ? 'fixed inset-0 z-50 flex flex-col bg-black/95 p-2' : 'relative'}>
-      <div ref={frame} className={`relative touch-none select-none overflow-hidden rounded-2xl border border-[#2a3a52] bg-[#060b14] ${full ? 'm-auto w-full max-w-6xl' : 'w-full'}`}
+      <div ref={frame} className={`relative grid touch-none select-none place-items-center overflow-hidden rounded-2xl border border-[#2a3a52] bg-[#060b14] ${full ? 'm-auto w-full max-w-6xl' : 'w-full'}`}
         style={{ aspectRatio: String(ratio), maxHeight: full ? '88vh' : '62vh' }}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         onWheel={(e) => { if (e.ctrlKey || full || t.s > 1) { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15) } }}
         role="application" aria-label={ar ? `${alt} – اضغط على أي مكان لفحصه` : `${alt} – tap anywhere to inspect`}>
-        <div ref={inner} className="absolute inset-0 origin-center transition-transform duration-75" style={{ transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})` }}>
+        <div ref={inner} className="relative origin-center transition-transform duration-75"
+          style={{ width: stage ? `${stage.w}px` : '100%', height: stage ? `${stage.h}px` : '100%', transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})` }}>
           {failed ? <div className="grid h-full place-items-center text-sm text-[#9fb0c4]">{ar ? 'الصورة مش متاحة دلوقتي. جرّب تفتحها تاني.' : 'Image unavailable. Please try again.'}</div>
             : <img src={src} alt={alt} draggable={false} className="h-full w-full object-contain" onError={() => setFailed(true)}
                 onLoad={(e) => { const im = e.currentTarget; if (im.naturalWidth && im.naturalHeight) setRatio(im.naturalWidth / im.naturalHeight) }} />}
